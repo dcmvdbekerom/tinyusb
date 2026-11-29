@@ -55,6 +55,20 @@ enum {
 #define PING_PONG_BUF_SIZE    1024
 #define PING_PONG_HALF_SIZE   (PING_PONG_BUF_SIZE / 2)
 
+#define PRAGMA_HELPER(x) _Pragma(#x)
+#define GCC_UNROLL(n) PRAGMA_HELPER(GCC unroll n)
+
+#define FIR_DECIMATION_M 20
+#define FIR_NUM_TAPS 4
+#define FIR_NUM_SAMPLES_OUT 512
+int nSamplesIn = 512;
+
+
+uint16_t dst_arr[FIR_NUM_SAMPLES_OUT] = {0};
+uint16_t src_arr[FIR_NUM_SAMPLES_OUT * FIR_DECIMATION_M] = {0};
+int16_t fir_params[FIR_NUM_TAPS] = {1,2,3,4};
+uint64_t* partial_sums[FIR_NUM_TAPS / FIR_DECIMATION_M - 1] = {0};
+
 
 volatile uint8_t DMA_transfer_interrupt_flag = 0; 
 uint8_t ping_pong_buffer[PING_PONG_BUF_SIZE];
@@ -71,10 +85,12 @@ static uint32_t blink_interval_ms = BLINK_NOT_MOUNTED;
 static void cdc_task(void);
 static void vendor_task(void);
 static int parse_command(char *buf);
+static void execute_FIR_filter(int16_t* pSrc, int16_t* pDst, const int16_t* pParams, uint64_t* pPartialSums, 
+                        const uint16_t nTaps, const uint16_t M, const uint16_t nSamplesIn);
 //static int parse_dac_command(char *buf, uint32_t *ch1, uint32_t *ch2);
 
-#define DMA_BUF_SIZE 1024
-uint32_t timestamp_buffer[DMA_BUF_SIZE];
+// #define DMA_BUF_SIZE 1024
+// uint32_t timestamp_buffer[DMA_BUF_SIZE];
 
 #define MAGIC_DFU_NUMBER   0xB00470AD
 uint32_t dfu_flag __attribute__((persistent)) = 0; //this register is initialized randomly, with a tiny chance it is 0xB0047OAD, we accept this.
@@ -451,6 +467,77 @@ void vendor_task(void)
         }
     }
 }
+
+
+
+__attribute__((section(".ccmram"), noinline))
+static void execute_FIR_filter(int16_t* pSrc, int16_t* pDst, const int16_t* pParams, uint64_t* pPartialSums, 
+                        const uint16_t nTaps, const uint16_t M, const uint16_t nSamplesIn){
+    
+    uint16_t nSamplesOut = nSamplesIn / M;
+    uint16_t nWrap = nTaps / M - 1;
+    
+    int i,j,k;
+    
+    int16_t* xi;
+    const int16_t* bi;
+    int16_t* yi = &pDst[0];
+    uint64_t acc = 0;
+    
+    //Evaluate wrapping accumulators: 
+    for (i=0; i < nWrap; i++){
+        
+        // Load accumulators from previous block
+        xi = &pSrc[0];
+        bi = &pParams[nTaps - (i+1)*M];
+        acc = pPartialSums[i];
+        
+        for (j=0; j < i+1; j++){
+ 
+            GCC_UNROLL(FIR_DECIMATION_M)
+            for (k=0; k<M; k++){
+                acc += (*xi++) * (*bi++);
+            }
+        }
+        
+        *yi++ = (int16_t)acc; //output result
+
+        // Store accumulators for next block
+        xi = &pSrc[nSamplesIn - nTaps + (i+1)*M];
+        bi = &pParams[0];
+        acc = 0;
+        
+        for (j=0; j < nWrap - i; j++){
+            
+            GCC_UNROLL(FIR_DECIMATION_M)
+            for (k=0; k<M; k++){
+                acc += (*xi++) * (*bi++);
+            }
+        }
+        pPartialSums[i] = acc;
+    }
+    
+    //Evaluate regular accumulators:
+    for (i=0; i < nSamplesOut - nTaps; i++){
+          
+        xi = &pSrc[i*M];
+        bi = &pParams[0];
+        acc = 0;
+        
+        GCC_UNROLL(FIR_NUM_TAPS)
+        for (k=0; k<nTaps; k++){
+            acc += (*xi++) * (*bi++); 
+        }
+        
+        *yi++ = (int16_t)acc; //output result
+    }
+
+}
+
+
+
+
+
 
 //--------------------------------------------------------------------+
 // BLINKING TASK

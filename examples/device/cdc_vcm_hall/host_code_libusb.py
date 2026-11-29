@@ -101,15 +101,15 @@ read_data = read_buf.view(np.uint16)
 y_arr = read_data.astype(np.float64) / 4096. * 3.3
 dt = 1/fs #s
 t_arr = np.arange(len(read_data))*dt
-# plt.plot(t_arr, y_arr)
+plt.plot(t_arr, y_arr)
 
 from scipy import fft
 
 f_arr = fft.rfftfreq(len(t_arr), d=dt) *1e-3 #kHz
 Y_arr = fft.rfft(y_arr)
 
-plt.plot(f_arr, Y_arr)
-plt.yscale('log')
+# plt.plot(f_arr, Y_arr)
+# plt.yscale('log')
 
 
 

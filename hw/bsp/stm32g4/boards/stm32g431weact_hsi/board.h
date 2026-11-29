@@ -74,6 +74,24 @@
 // #define UART_RX_PIN           GPIO_PIN_3
 
 
+//#define BSP_OSC_EXT
+
+#ifdef BSP_OSC_EXT
+
+#define BSP_HSE_STATE RCC_HSE_ON
+#define BSP_HSI_STATE RCC HSI_OFF
+#define BSP_PLL_SOURCE RCC_PLLSOURCE_HSE
+
+#else //BSP_OSC_INT
+
+#define BSP_HSE_STATE RCC_HSE_OFF
+#define BSP_HSI_STATE RCC HSI_ON
+#define BSP_PLL_SOURCE RCC_PLLSOURCE_HSI
+
+#endif //OSC_EXT
+
+
+
 //--------------------------------------------------------------------+
 // RCC Clock
 //--------------------------------------------------------------------+
@@ -90,11 +108,12 @@ static inline void board_clock_init(void)
 
   // Initializes the CPU, AHB and APB buses clocks
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48 | RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState       = RCC_HSI_ON;
+  RCC_OscInitStruct.HSIState       = BSP_HSI_STATE;
+  RCC_OscInitStruct.HSEState       = BSP_HSE_STATE;
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT + 1;
   RCC_OscInitStruct.HSI48State     = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource  = RCC_PLLSOURCE_HSI;
+  RCC_OscInitStruct.PLL.PLLSource  = BSP_PLL_SOURCE;
   RCC_OscInitStruct.PLL.PLLM       = RCC_PLLM_DIV4;
   RCC_OscInitStruct.PLL.PLLN       = 75;
   RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV5; //ADCCLK

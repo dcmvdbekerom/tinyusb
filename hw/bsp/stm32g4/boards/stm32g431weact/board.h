@@ -32,9 +32,21 @@
 #ifndef BOARD_H_
 #define BOARD_H_
 
+
 #ifdef __cplusplus
  extern "C" {
 #endif
+
+#include "stm32g4xx_ll_dac.h"
+#include "stm32g4xx_ll_gpio.h"
+#include "stm32g4xx_ll_spi.h"
+#include "stm32g4xx_ll_opamp.h"
+#include "stm32g4xx_ll_bus.h"
+#include "stm32g4xx_ll_tim.h"
+#include "stm32g4xx_ll_dma.h"
+#include "stm32g4xx_ll_adc.h"
+#include "stm32g4xx_ll_rcc.h"
+
 
 // G474RE Nucleo does not has usb connection. We need to manually connect
 // - PA12 for D+, CN10.12
@@ -43,12 +55,16 @@
 // LED
 #define LED_PORT              GPIOC
 #define LED_PIN               GPIO_PIN_6
-#define LED_STATE_ON          0
+#define LED_STATE_ON          1
 
 // Button
 #define BUTTON_PORT           GPIOC
 #define BUTTON_PIN            GPIO_PIN_13
 #define BUTTON_STATE_ACTIVE   1
+
+
+// DAC
+#define DAC_ENABLE
 
 // // UART Enable for STLink VCOM
 // #define UART_ID               11
@@ -56,6 +72,26 @@
 // #define UART_GPIO_AF          GPIO_AF12_LPUART1
 // #define UART_TX_PIN           GPIO_PIN_2
 // #define UART_RX_PIN           GPIO_PIN_3
+
+
+//#define BSP_OSC_EXT
+
+#ifdef BSP_OSC_EXT
+
+#define BSP_HSE_STATE RCC_HSE_ON
+#define BSP_HSI_STATE RCC_HSI_OFF
+#define BSP_PLL_SOURCE RCC_PLLSOURCE_HSE
+#define BSP_PLL_M RCC_PLLM_DIV2
+
+#else //BSP_OSC_INT
+
+#define BSP_HSE_STATE RCC_HSE_OFF
+#define BSP_HSI_STATE RCC_HSI_ON
+#define BSP_PLL_SOURCE RCC_PLLSOURCE_HSI
+#define BSP_PLL_M RCC_PLLM_DIV4
+
+#endif //OSC_EXT
+
 
 
 //--------------------------------------------------------------------+
@@ -71,17 +107,20 @@ static inline void board_clock_init(void)
   // Configure the main internal regulator output voltage
   HAL_PWREx_ControlVoltageScaling(PWR_REGULATOR_VOLTAGE_SCALE1_BOOST);
 
+
   // Initializes the CPU, AHB and APB buses clocks
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48 | RCC_OSCILLATORTYPE_HSE;
-  RCC_OscInitStruct.HSEState       = RCC_HSE_ON;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48 | RCC_OSCILLATORTYPE_HSI;
+  RCC_OscInitStruct.HSIState       = BSP_HSI_STATE;
+  RCC_OscInitStruct.HSEState       = BSP_HSE_STATE;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT + 1;
   RCC_OscInitStruct.HSI48State     = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource  = RCC_PLLSOURCE_HSE;
-  RCC_OscInitStruct.PLL.PLLM       = RCC_PLLM_DIV2;
-  RCC_OscInitStruct.PLL.PLLN       = 85;
-  RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV2;
+  RCC_OscInitStruct.PLL.PLLSource  = BSP_PLL_SOURCE;
+  RCC_OscInitStruct.PLL.PLLM       = BSP_PLL_M;
+  RCC_OscInitStruct.PLL.PLLN       = 75;
+  RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV5; //ADCCLK
   RCC_OscInitStruct.PLL.PLLQ       = RCC_PLLQ_DIV2;
-  RCC_OscInitStruct.PLL.PLLR       = RCC_PLLR_DIV2;
+  RCC_OscInitStruct.PLL.PLLR       = RCC_PLLR_DIV2; //SYSCLK
   HAL_RCC_OscConfig(&RCC_OscInitStruct);
 
   // Initializes the CPU, AHB and APB buses clocks
@@ -125,21 +164,353 @@ static inline void board_clock_init(void)
   /* Start automatic synchronization */
   HAL_RCCEx_CRSConfig(&RCC_CRSInitStruct);
 #endif
-  __HAL_RCC_GPIOA_CLK_ENABLE();
 
-    GPIO_InitTypeDef GPIO_InitStruct = {0};
-    GPIO_InitStruct.Pin = GPIO_PIN_8;
-    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH; // Crucial for 170MHz G4 clock speeds
-    GPIO_InitStruct.Alternate = GPIO_AF0_MCO;         // AF0 maps to MCO on STM32G4
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    // // Enable MCO on pin A8:
+    // __HAL_RCC_GPIOA_CLK_ENABLE();
 
-    // Example: Outputting the main PLL clock divided by 4
-    HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_PLLCLK, RCC_MCODIV_4); 
+    // GPIO_InitTypeDef GPIO_InitStruct = {0};
+    // GPIO_InitStruct.Pin = GPIO_PIN_8;
+    // GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    // GPIO_InitStruct.Pull = GPIO_NOPULL;
+    // GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH; // Crucial for 170MHz G4 clock speeds
+    // GPIO_InitStruct.Alternate = GPIO_AF0_MCO;         // AF0 maps to MCO on STM32G4
+    // HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+    // // HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_SYSCLK, RCC_MCODIV_4); 
+    // HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSI, RCC_MCODIV_1); 
 
 }
+
+
+
+static inline void DAC_init(void)
+{
+    /* Enable clocks */
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_DAC1);
+
+    /* DAC outputs:
+       DAC1_CH1 -> PA4
+       DAC1_CH2 -> PA5
+    */
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_4, LL_GPIO_MODE_ANALOG);
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_5, LL_GPIO_MODE_ANALOG);
+
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_4, LL_GPIO_PULL_NO);
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_5, LL_GPIO_PULL_NO);
+
+    /* Channel 1 */
+    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_1,
+                            LL_DAC_TRIG_SOFTWARE);
+    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_1,
+                           LL_DAC_OUTPUT_BUFFER_ENABLE);
+
+    /* Channel 2 */
+    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_2,
+                            LL_DAC_TRIG_SOFTWARE);
+    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_2,
+                           LL_DAC_OUTPUT_BUFFER_ENABLE);
+
+    /* Enable both channels */
+    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_1);
+    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_2);
+}
+
+static void OPAMP_Init(void)
+{
+    LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SYSCFG);
+    ////OPAMP1:
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    
+    //OPAMP1_VINP0
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_1, LL_GPIO_PULL_NO);
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_1, LL_GPIO_MODE_ANALOG);
+    
+
+    //OPAMP1_VOUT
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_2, LL_GPIO_PULL_NO);
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_2, LL_GPIO_MODE_ANALOG);
+    
+    LL_OPAMP_SetPowerMode(OPAMP1, LL_OPAMP_POWERMODE_NORMAL);
+    LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_FOLLOWER);
+    LL_OPAMP_SetInputNonInverting(OPAMP1, LL_OPAMP_INPUT_NONINVERT_IO0);
+    //LL_OPAMP_SetInputInverting(OPAMP1, LL_OPAMP_INPUT_INVERT_IO0);
+    LL_OPAMP_SetInternalOutput(OPAMP1, LL_OPAMP_INTERNAL_OUPUT_DISABLED);
+    LL_OPAMP_Enable(OPAMP1);
+    
+    ////OPAMP2:
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    
+    //OPAMP2_VOUT
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_6, LL_GPIO_MODE_ANALOG);
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_6, LL_GPIO_PULL_NO);
+
+    //OPAMP2_VINP2
+    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_0, LL_GPIO_MODE_ANALOG);
+    LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_0, LL_GPIO_PULL_NO);
+
+    LL_OPAMP_SetPowerMode(OPAMP2, LL_OPAMP_POWERMODE_NORMAL);
+    LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_FOLLOWER);
+    LL_OPAMP_SetInputNonInverting(OPAMP2, LL_OPAMP_INPUT_NONINVERT_IO2);
+    //LL_OPAMP_SetInputInverting(OPAMP1, LL_OPAMP_INPUT_INVERT_IO0);
+    LL_OPAMP_SetInternalOutput(OPAMP2, LL_OPAMP_INTERNAL_OUPUT_DISABLED);
+    LL_OPAMP_Enable(OPAMP2);
+   
+}
+
+#define  SIG_PINS_CH1 (LL_GPIO_PIN_4 | LL_GPIO_PIN_6) //B
+#define  SIG_PINS_CH2 (LL_GPIO_PIN_7 | LL_GPIO_PIN_8) //B
+#define GAIN_PINS_CH2 (LL_GPIO_PIN_8 | LL_GPIO_PIN_9) //A
+
+static void GPIO_Output_Init(void)
+{
+    /* Enable GPIOA and GPIOB clocks */
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+
+    /* Set output levels LOW before enabling output mode */
+    LL_GPIO_ResetOutputPin(GPIOA, GAIN_PINS_CH2);
+    LL_GPIO_ResetOutputPin(GPIOB, SIG_PINS_CH1|SIG_PINS_CH2);
+
+    LL_GPIO_InitTypeDef gpio_init = {0};
+    
+    gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
+    gpio_init.Speed = LL_GPIO_SPEED_FREQ_LOW;
+    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    gpio_init.Pull = LL_GPIO_PULL_NO;
+  
+    gpio_init.Pin = GAIN_PINS_CH2;
+    LL_GPIO_Init(GPIOA, &gpio_init);
+    
+    gpio_init.Pin = SIG_PINS_CH1|SIG_PINS_CH2;
+    LL_GPIO_Init(GPIOB, &gpio_init);
+}
+
+#define SPI1_SCK_PIN  LL_GPIO_PIN_3  //B
+#define SPI1_MOSI_PIN LL_GPIO_PIN_5  //B
+#define SPI1_NSS_PIN  LL_GPIO_PIN_15 //A
+
+static inline void SPI_init(void){
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
+
+    LL_GPIO_InitTypeDef gpio_init = {0};
+    
+
+    gpio_init.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
+    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    gpio_init.Pull = LL_GPIO_PULL_NO;
+  
+    gpio_init.Pin = SPI1_NSS_PIN;
+    gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
+    LL_GPIO_Init(GPIOA, &gpio_init);
+    
+    gpio_init.Pin = SPI1_SCK_PIN|SPI1_MOSI_PIN;
+    gpio_init.Mode = LL_GPIO_MODE_ALTERNATE;
+    gpio_init.Alternate = LL_GPIO_AF_5;
+    LL_GPIO_Init(GPIOB, &gpio_init);
+
+
+    LL_SPI_InitTypeDef spi_init = {0};
+    
+    spi_init.TransferDirection  = LL_SPI_HALF_DUPLEX_TX;
+    spi_init.Mode               = LL_SPI_MODE_MASTER;
+    spi_init.DataWidth          = LL_SPI_DATAWIDTH_8BIT;
+    spi_init.ClockPolarity      = LL_SPI_POLARITY_LOW;
+    spi_init.ClockPhase         = LL_SPI_PHASE_1EDGE; // LL_SPI_PHASE_2EDGE
+    spi_init.NSS                = LL_SPI_NSS_SOFT;
+    spi_init.BaudRate           = LL_SPI_BAUDRATEPRESCALER_DIV16;
+    spi_init.BitOrder           = LL_SPI_MSB_FIRST;
+    spi_init.CRCCalculation     = LL_SPI_CRCCALCULATION_DISABLE;
+    
+    
+    LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
+
+    LL_SPI_Init(SPI1, &spi_init);
+    LL_SPI_Enable(SPI1);
+   
+
+    
+}
+
+
+
+
+
+static inline void timer_init(void){
+    //LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM3);
+    
+    // // Enable DMA1 and DMAMUX1 Clocks on AHB1 (needed for data routing)
+    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
+    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
+    
+    /////////////////////////////////////////////////////
+    // LL_TIM_InitTypeDef tim_init_struct = {0};
+
+    // // Set configuration values
+    // tim_init_struct.Prescaler          = 424;             // Clock down to 200kHz
+    // tim_init_struct.CounterMode        = LL_TIM_COUNTERMODE_UP;
+    // tim_init_struct.Autoreload         = 1;             // Trigger every 1000 ticks (1ms)
+    // tim_init_struct.ClockDivision      = LL_TIM_CLOCKDIVISION_DIV1;
+    // tim_init_struct.RepetitionCounter  = 0;
+
+    // // Initialize TIM3 registers
+    // LL_TIM_Init(TIM3, &tim_init_struct);
+    
+    // // Enable ARPE (Auto-reload preload enable) so modifications to ARR 
+    // // are synchronized correctly with update events
+    // LL_TIM_EnableARRPreload(TIM3);
+
+    
+
+
+    // LL_GPIO_Init(GPIOC, &gpio_init);
+    
+    
+    // LL_TIM_OC_InitTypeDef tim_oc_init = {0};
+
+    // // Configure Channel 1 properties
+    // tim_oc_init.OCMode       = LL_TIM_OCMODE_PWM1;       // Flip state on match
+    // tim_oc_init.OCState      = LL_TIM_OCSTATE_ENABLE;      // Pin output active
+    // tim_oc_init.OCPolarity   = LL_TIM_OCPOLARITY_HIGH;     // Active high
+    // tim_oc_init.CompareValue = 1;                          // Toggle at the start of period
+
+    // LL_TIM_OC_Init(TIM3, LL_TIM_CHANNEL_CH1, &tim_oc_init);
+    
+    // // Disable Preload for instant clock matching on start
+    // LL_TIM_OC_DisablePreload(TIM3, LL_TIM_CHANNEL_CH1);
+
+    // LL_TIM_SetCounter(TIM3, 0); // Reset count back to 0
+    // LL_TIM_EnableCounter(TIM3); // Spin up the clock hardware
+    /////////////////////////
+
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM2);
+    // LL_TIM_SetPrescaler(TIM2, 424);
+    LL_TIM_SetPrescaler(TIM2, 375-1);
+
+    LL_TIM_SetAutoReload(TIM2, 1);
+    LL_TIM_SetTriggerOutput(TIM2, LL_TIM_TRGO_UPDATE);
+
+
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM3);
+    LL_TIM_SetPrescaler(TIM3, 0);
+    LL_TIM_SetAutoReload(TIM3, 10000 - 1);
+    
+    LL_TIM_SetTriggerInput(TIM3, LL_TIM_TS_ITR1);
+    LL_TIM_SetSlaveMode(TIM3, LL_TIM_CLOCKSOURCE_EXT_MODE1); 
+
+
+
+    // Enable the TIM2 peripheral clock if not done already
+    //PB10 = AF1 = TIM2_CH3
+    
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    LL_GPIO_InitTypeDef gpio_init = {0};
+    gpio_init.Pin        = LL_GPIO_PIN_10;
+    gpio_init.Mode       = LL_GPIO_MODE_ALTERNATE;
+    gpio_init.Speed      = LL_GPIO_SPEED_FREQ_VERY_HIGH; // Clean clock edges
+    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    gpio_init.Pull       = LL_GPIO_PULL_NO;
+    gpio_init.Alternate  = LL_GPIO_AF_1; // AF1 maps PB10 to TIM2_CH3
+    LL_GPIO_Init(GPIOB, &gpio_init);
+    
+    LL_TIM_OC_InitTypeDef tim_oc_init = {0};
+    tim_oc_init.OCMode       = LL_TIM_OCMODE_PWM1;       // Flip state on match
+    tim_oc_init.OCState      = LL_TIM_OCSTATE_ENABLE;      // Pin output active
+    tim_oc_init.OCPolarity   = LL_TIM_OCPOLARITY_HIGH;     // Active high
+    tim_oc_init.CompareValue = 1;                          // Toggle at the start of period
+
+    LL_TIM_OC_Init(TIM2, LL_TIM_CHANNEL_CH3, &tim_oc_init);
+    LL_TIM_OC_DisablePreload(TIM2, LL_TIM_CHANNEL_CH3);
+    LL_TIM_CC_EnableChannel(TIM2, LL_TIM_CHANNEL_CH3);
+
+    // Enable the TIM3 peripheral clock if not done already
+    //PC6 = AF2 = TIM3_CH1
+    
+    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOC);
+    // gpio_init = (LL_GPIO_InitTypeDef){0};
+    // gpio_init.Pin        = LL_GPIO_PIN_6;
+    // gpio_init.Mode       = LL_GPIO_MODE_ALTERNATE;
+    // gpio_init.Speed      = LL_GPIO_SPEED_FREQ_VERY_HIGH; // Clean clock edges
+    // gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    // gpio_init.Pull       = LL_GPIO_PULL_NO;
+    // gpio_init.Alternate  = LL_GPIO_AF_2; // AF2 maps PC6 to TIM3_CH1
+    // LL_GPIO_Init(GPIOC, &gpio_init);
+
+    // tim_oc_init = (LL_TIM_OC_InitTypeDef){0};
+    // tim_oc_init.OCMode       = LL_TIM_OCMODE_PWM1;       // Flip state on match
+    // tim_oc_init.OCState      = LL_TIM_OCSTATE_ENABLE;      // Pin output active
+    // tim_oc_init.OCPolarity   = LL_TIM_OCPOLARITY_HIGH;     // Active high
+    // tim_oc_init.CompareValue = 1;                          // Toggle at the start of period
+
+    // LL_TIM_OC_Init(TIM3, LL_TIM_CHANNEL_CH1, &tim_oc_init);
+    // LL_TIM_OC_DisablePreload(TIM3, LL_TIM_CHANNEL_CH1);
+    // LL_TIM_CC_EnableChannel(TIM3, LL_TIM_CHANNEL_CH1);
+
+
+    LL_TIM_EnableCounter(TIM3);
+    // LL_TIM_EnableCounter(TIM2); //toggle this in software to turn acquisition on or off
+}
+
+
+static void init_ADC_clock(void){
+    
+     // Enable PLLP (RCC->PLLCFGR_PLLPEN = 1)
+    LL_RCC_PLL_EnableDomain_ADC();
+    
+    // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC12SEL = 0x1)
+    LL_RCC_SetADCClockSource(LL_RCC_ADC12_CLKSOURCE_PLL); 
+    
+    // Enable ADC clock (RCC->AHB2ENR-ADC12EN = 1)
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC12);
+    
+    // Set kernel clock /1 as source (ADC12_Common->CCR_CKMODE & ADC12_Common->CCR_PRESC)
+    LL_ADC_SetCommonClock(__LL_ADC_COMMON_INSTANCE(ADC1), LL_ADC_CLOCK_ASYNC_DIV1); 
+    
+}
+
+
+static void init_ADC_config(void){
+
+    // Set pin PB14 to analog channel 5
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_14, LL_GPIO_MODE_ANALOG);
+    LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_14, LL_GPIO_PULL_NO);
+    
+    //Set data type and power mode
+    LL_ADC_InitTypeDef ADC_InitStruct = {0};
+    ADC_InitStruct.Resolution = LL_ADC_RESOLUTION_12B;
+    ADC_InitStruct.DataAlignment = LL_ADC_DATA_ALIGN_RIGHT;
+    ADC_InitStruct.LowPowerMode = LL_ADC_LP_MODE_NONE;
+    LL_ADC_Init(ADC1, &ADC_InitStruct);
+
+    // 3. Configure for Software Trigger + Continuous Mode
+    LL_ADC_REG_InitTypeDef ADC_REG_InitStruct = {0};
+    ADC_REG_InitStruct.TriggerSource    = LL_ADC_REG_TRIG_SOFTWARE;
+    ADC_REG_InitStruct.SequencerLength  = LL_ADC_REG_SEQ_SCAN_DISABLE;
+    ADC_REG_InitStruct.ContinuousMode   = LL_ADC_REG_CONV_CONTINUOUS; // Automatically loop conversions
+    ADC_REG_InitStruct.DMATransfer      = LL_ADC_REG_DMA_TRANSFER_UNLIMITED; //LL_ADC_REG_DMA_TRANSFER_UNLIMITED; 
+    ADC_REG_InitStruct.Overrun          = LL_ADC_REG_OVR_DATA_OVERWRITTEN; // LL_ADC_REG_OVR_DATA_PRESERVED;
+    LL_ADC_REG_Init(ADC1, &ADC_REG_InitStruct);
+
+    LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_5); //PB14
+    
+    LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_5, LL_ADC_SAMPLINGTIME_2CYCLES_5); 
+
+
+
+    // //2. Configure the Hardware Oversampler
+    // //Set 16x oversampling ratio and shift right by 4 bits to scale back to 12-bit/16-bit bounds
+    
+    LL_ADC_ConfigOverSamplingRatioShift(ADC1, LL_ADC_OVS_RATIO_16, LL_ADC_OVS_SHIFT_RIGHT_4);
+    
+    // //Configure behavior: All 16 conversions are run sequentially upon continuous triggering
+    LL_ADC_SetOverSamplingScope(ADC1, LL_ADC_OVS_GRP_REGULAR_CONTINUED); //
+
+}
+
 
 static inline void board_vbus_sense_init(void)
 {

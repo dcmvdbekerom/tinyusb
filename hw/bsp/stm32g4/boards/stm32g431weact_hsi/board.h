@@ -79,14 +79,16 @@
 #ifdef BSP_OSC_EXT
 
 #define BSP_HSE_STATE RCC_HSE_ON
-#define BSP_HSI_STATE RCC HSI_OFF
+#define BSP_HSI_STATE RCC_HSI_OFF
 #define BSP_PLL_SOURCE RCC_PLLSOURCE_HSE
+#define BSP_PLL_M RCC_PLLM_DIV2
 
 #else //BSP_OSC_INT
 
 #define BSP_HSE_STATE RCC_HSE_OFF
-#define BSP_HSI_STATE RCC HSI_ON
+#define BSP_HSI_STATE RCC_HSI_ON
 #define BSP_PLL_SOURCE RCC_PLLSOURCE_HSI
+#define BSP_PLL_M RCC_PLLM_DIV4
 
 #endif //OSC_EXT
 
@@ -114,7 +116,7 @@ static inline void board_clock_init(void)
   RCC_OscInitStruct.HSI48State     = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource  = BSP_PLL_SOURCE;
-  RCC_OscInitStruct.PLL.PLLM       = RCC_PLLM_DIV4;
+  RCC_OscInitStruct.PLL.PLLM       = BSP_PLL_M;
   RCC_OscInitStruct.PLL.PLLN       = 75;
   RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV5; //ADCCLK
   RCC_OscInitStruct.PLL.PLLQ       = RCC_PLLQ_DIV2;

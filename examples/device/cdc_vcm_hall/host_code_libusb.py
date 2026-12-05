@@ -22,7 +22,11 @@ N_chunks = 1024
 buf_size = chunk_size * N_chunks
 read_buf = np.zeros(buf_size, dtype=np.uint8)
 
-fs = 6e7 / 15 / 16 #Samples/s
+ADC_clk = 60e6 #Hz
+ovs = 16
+T_conv = 15
+
+fs = ADC_clk / T_conv / ovs #Samples/s (250kSps)
 
 
 #%% USB acquisition
@@ -96,20 +100,23 @@ finally:
 # plt.plot(diff, '-') 
 # print(np.arange(len(read_data))[diff > 2])
 
+fig, ax = plt.subplots(1, 2)
 
 read_data = read_buf.view(np.uint16)
 y_arr = read_data.astype(np.float64) / 4096. * 3.3
 dt = 1/fs #s
 t_arr = np.arange(len(read_data))*dt
-# plt.plot(t_arr, y_arr)
+ax[0].plot(t_arr, y_arr)
 
 from scipy import fft
 
 f_arr = fft.rfftfreq(len(t_arr), d=dt) *1e-3 #kHz
 Y_arr = fft.rfft(y_arr)
 
-plt.plot(f_arr, Y_arr)
-plt.yscale('log')
+ax[1].plot(f_arr, np.abs(Y_arr))
+ax[1].set_xlabel('f (kHz)')
+ax[1].set_xlim(9.5,14.5)
+ax[1].set_ylim(0,700)
 
 
 

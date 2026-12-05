@@ -63,6 +63,154 @@
 #define BUTTON_STATE_ACTIVE   1
 
 
+// Acquisition channels
+
+//CH1
+// PA3  = OPA1 = PA2
+// PA1  = OPA6 = PB11
+// PB13 = ADC3_IN5
+
+
+
+typedef struct{
+    uint32_t func;
+    GPIO_TypeDef * port;
+    uint32_t pin;
+} bsp_analog_pin;
+
+typedef struct{
+    DAC_TypeDef * dac;
+    bsp_analog_pin out;
+} bsp_dac;
+
+typedef struct{
+    OPAMP_TypeDef * opamp;
+    bsp_analog_pin vinm;
+    bsp_analog_pin vinp;
+    bsp_analog_pin vout;
+    bsp_dac dac;
+} bsp_opamp;
+
+typedef struct{
+    ADC_TypeDef * adc;
+    bsp_analog_pin in;
+} bsp_adc;
+
+typedef struct{
+    bsp_opamp opa1;
+    bsp_opamp opa2;
+    bsp_adc adc;
+} bsp_analog_pipeline;
+
+
+
+#define LL_OPAMP_OUTPUT 0x00000000
+//#define GPIO_PIN_NONE 0x00000000
+#define PORT_NONE 0x00000000
+
+
+//STM32G431: ADC12,  , OPA123
+//STM32G473: ADC12345, OPA123456
+
+
+
+// bsp_analog_pipeline pipeline_ch1 = {
+    // .opa1 = {
+        // .opamp = OPAMP1,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_3},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOA, .pin = LL_GPIO_PIN_2 },
+        // .dac = { 
+            // .dac = DAC3,
+            // .out = { .func = LL_DAC_CHANNEL_1 }
+        // }
+    // },
+    // .opa2 = {
+        // .opamp = OPAMP6,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_1},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC },
+        // .vout = { .func = LL_OPAMP_OUTPUT, .port = GPIOB, .pin = LL_GPIO_PIN_11},
+        // .dac = {
+            // .dac = DAC3,
+            // .out = { .func = LL_DAC_CHANNEL_1 }
+        // }
+    // },
+    // .adc = {
+        // .adc = ADC3,
+        // .in = { .func = LL_ADC_CHANNEL_5, .port = GPIOB, .pin = LL_GPIO_PIN_13}
+    // }
+// };
+
+
+// bsp_analog_pipeline pipeline_ch2 = {
+    // .opa1 = {
+        // .opamp = OPAMP3,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_2},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_1 }
+        // .dac = { 
+            // .dac = DAC3,
+            // .out = { .func = LL_DAC_CHANNEL_2 }
+        // }
+    // },
+    // .opa2 = {
+        // .opamp = OPAMP2,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_1},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_7},
+        // .vout = { .func = LL_OPAMP_OUTPUT, .port = GPIOA, .pin = LL_GPIO_PIN_6},
+        // .dac = {
+            // .dac = DAC1,
+            // .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_4 }
+        // }
+    // },
+    // .adc = {
+        // .adc = ADC2,
+        // .in = { .func = LL_ADC_CHANNEL_5, .port = GPIOC, .pin = LL_GPIO_PIN_4}
+    // }
+// };
+    
+// bsp_analog_pipeline pipeline_ch3 = {
+    // .opa1 = {
+        // .opamp = OPAMP4,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_10},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_12 }
+        // .dac = { 
+            // .dac = DAC4,
+            // .out = { .func = LL_DAC_CHANNEL_1 }
+        // }
+    // },
+    // .opa2 = {
+        // .opamp = OPAMP5,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_15},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC },
+        // .vout = { .func = LL_OPAMP_OUTPUT, .port = GPIOA, .pin = LL_GPIO_PIN_9},
+        // .dac = {
+            // .dac = DAC4,
+            // .out = { .func = LL_DAC_CHANNEL_2 }
+        // }
+    // },
+    // .adc = {
+        // .adc = ADC5,
+        // .in = { .func = LL_ADC_CHANNEL_2, .port = GPIOA, .pin = LL_GPIO_PIN_9}
+    // }
+// };
+
+
+bsp_adc legacy_adc = {
+    .adc = ADC2,
+    .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, . pin = LL_GPIO_PIN_15}
+};
+
+// bsp_adc legacy_adc = {
+    // .adc = ADC1,
+    // .in = { .func = LL_ADC_CHANNEL_5, .port = GPIOB, . pin = LL_GPIO_PIN_14}
+// };
+
+
+
+
+
 // DAC
 #define DAC_ENABLE
 
@@ -72,7 +220,6 @@
 // #define UART_GPIO_AF          GPIO_AF12_LPUART1
 // #define UART_TX_PIN           GPIO_PIN_2
 // #define UART_RX_PIN           GPIO_PIN_3
-
 
 //#define BSP_OSC_EXT
 
@@ -118,9 +265,9 @@ static inline void board_clock_init(void)
   RCC_OscInitStruct.PLL.PLLSource  = BSP_PLL_SOURCE;
   RCC_OscInitStruct.PLL.PLLM       = BSP_PLL_M;
   RCC_OscInitStruct.PLL.PLLN       = 75;
-  RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV5; //ADCCLK
+  RCC_OscInitStruct.PLL.PLLP       = RCC_PLLP_DIV5; //ADCCLK =  60MHz
   RCC_OscInitStruct.PLL.PLLQ       = RCC_PLLQ_DIV2;
-  RCC_OscInitStruct.PLL.PLLR       = RCC_PLLR_DIV2; //SYSCLK
+  RCC_OscInitStruct.PLL.PLLR       = RCC_PLLR_DIV2; //SYSCLK = 150MHz
   HAL_RCC_OscConfig(&RCC_OscInitStruct);
 
   // Initializes the CPU, AHB and APB buses clocks
@@ -454,37 +601,90 @@ static inline void timer_init(void){
     // LL_TIM_EnableCounter(TIM2); //toggle this in software to turn acquisition on or off
 }
 
+//ch1_adc = bsp_adc(ADC3, bsp_analog_pin(ADC3_IN5, PORTB, PIN13));
 
-static void init_ADC_clock(void){
+static void init_ADC_clock(ADC_TypeDef * ADCx){
+    
+    LL_ADC_Disable(ADCx); 
+    
+    
     
      // Enable PLLP (RCC->PLLCFGR_PLLPEN = 1)
     LL_RCC_PLL_EnableDomain_ADC();
     
-    // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC12SEL = 0x1)
-    LL_RCC_SetADCClockSource(LL_RCC_ADC12_CLKSOURCE_PLL); 
+    if (__LL_ADC_COMMON_INSTANCE(ADCx) == ADC12_COMMON){
+
+        LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC12);
+        LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC12);
     
-    // Enable ADC clock (RCC->AHB2ENR-ADC12EN = 1)
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC12);
+        // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC12SEL = 0x1)
+        LL_RCC_SetADCClockSource(LL_RCC_ADC12_CLKSOURCE_PLL); 
     
+        // Enable ADC clock (RCC->AHB2ENR-ADC12EN = 1)
+        LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC12);
+    }
+    #if defined(ADC345_COMMON)
+    else { //__LL_ADC_COMMON_INSTANCE(ADCx) == ADC345_COMMON
+    
+
+        LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC345);
+        LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC345);
+
+
+        // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC345SEL = 0x1)
+        LL_RCC_SetADCClockSource(LL_RCC_ADC345_CLKSOURCE_PLL); 
+    
+        // Enable ADC clock (RCC->AHB2ENR-ADC345EN = 1)
+        LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC345);
+    }
+    #endif /* ADC345_COMMON */
+
     // Set kernel clock /1 as source (ADC12_Common->CCR_CKMODE & ADC12_Common->CCR_PRESC)
-    LL_ADC_SetCommonClock(__LL_ADC_COMMON_INSTANCE(ADC1), LL_ADC_CLOCK_ASYNC_DIV1); 
-    
+    LL_ADC_SetCommonClock(__LL_ADC_COMMON_INSTANCE(ADCx), LL_ADC_CLOCK_ASYNC_DIV1); 
+
+
 }
 
+//ch1_adc = bsp_adc(ADC3, bsp_analog_pin(LL_ADC_CHANNEL_5, PORTB, PIN13));
 
-static void init_ADC_config(void){
+// typedef struct{
+    // uint32_t func;
+    // uint32_t port;
+    // uint32_t pin
+// } bsp_analog_pin;
+
+
+static void enable_gpio_clk(GPIO_TypeDef * GPIOx){
+    LL_AHB2_GRP1_EnableClock(0x1UL << (((uint32_t)GPIOx - AHB2PERIPH_BASE) >> 10));
+}
+    
+inline static uint32_t get_dma_req(ADC_TypeDef * ADCx){
+
+    if (ADCx == ADC1) return LL_DMAMUX_REQ_ADC1;
+    if (ADCx == ADC2) return LL_DMAMUX_REQ_ADC2;
+    #if defined(ADC345_COMMON)
+    if (ADCx == ADC3) return LL_DMAMUX_REQ_ADC3;
+    if (ADCx == ADC4) return LL_DMAMUX_REQ_ADC4;
+    if (ADCx == ADC5) return LL_DMAMUX_REQ_ADC5;
+    #endif /* ADC345_COMMON */
+    return LL_DMAMUX_REQ_ADC1;
+};
+
+static void init_ADC_config(bsp_adc* ADC_struct){
 
     // Set pin PB14 to analog channel 5
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
-    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_14, LL_GPIO_MODE_ANALOG);
-    LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_14, LL_GPIO_PULL_NO);
+    if (ADC_struct->in.port != PORT_NONE) {
+        enable_gpio_clk(ADC_struct->in.port);
+        LL_GPIO_SetPinMode(ADC_struct->in.port, ADC_struct->in.pin, LL_GPIO_MODE_ANALOG);
+        LL_GPIO_SetPinPull(ADC_struct->in.port, ADC_struct->in.pin, LL_GPIO_PULL_NO);
+    }
     
     //Set data type and power mode
     LL_ADC_InitTypeDef ADC_InitStruct = {0};
     ADC_InitStruct.Resolution = LL_ADC_RESOLUTION_12B;
     ADC_InitStruct.DataAlignment = LL_ADC_DATA_ALIGN_RIGHT;
     ADC_InitStruct.LowPowerMode = LL_ADC_LP_MODE_NONE;
-    LL_ADC_Init(ADC1, &ADC_InitStruct);
+    LL_ADC_Init(ADC_struct->adc, &ADC_InitStruct);
 
     // 3. Configure for Software Trigger + Continuous Mode
     LL_ADC_REG_InitTypeDef ADC_REG_InitStruct = {0};
@@ -493,21 +693,21 @@ static void init_ADC_config(void){
     ADC_REG_InitStruct.ContinuousMode   = LL_ADC_REG_CONV_CONTINUOUS; // Automatically loop conversions
     ADC_REG_InitStruct.DMATransfer      = LL_ADC_REG_DMA_TRANSFER_UNLIMITED; //LL_ADC_REG_DMA_TRANSFER_UNLIMITED; 
     ADC_REG_InitStruct.Overrun          = LL_ADC_REG_OVR_DATA_OVERWRITTEN; // LL_ADC_REG_OVR_DATA_PRESERVED;
-    LL_ADC_REG_Init(ADC1, &ADC_REG_InitStruct);
+    LL_ADC_REG_Init(ADC_struct->adc, &ADC_REG_InitStruct);
 
-    LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_5); //PB14
+    LL_ADC_REG_SetSequencerRanks(ADC_struct->adc, LL_ADC_REG_RANK_1, ADC_struct->in.func); //PB14
     
-    LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_5, LL_ADC_SAMPLINGTIME_2CYCLES_5); 
+    LL_ADC_SetChannelSamplingTime(ADC_struct->adc, ADC_struct->in.func, LL_ADC_SAMPLINGTIME_2CYCLES_5); 
 
 
 
     // //2. Configure the Hardware Oversampler
     // //Set 16x oversampling ratio and shift right by 4 bits to scale back to 12-bit/16-bit bounds
     
-    LL_ADC_ConfigOverSamplingRatioShift(ADC1, LL_ADC_OVS_RATIO_16, LL_ADC_OVS_SHIFT_RIGHT_4);
+    LL_ADC_ConfigOverSamplingRatioShift(ADC_struct->adc, LL_ADC_OVS_RATIO_16, LL_ADC_OVS_SHIFT_RIGHT_4);
     
     // //Configure behavior: All 16 conversions are run sequentially upon continuous triggering
-    LL_ADC_SetOverSamplingScope(ADC1, LL_ADC_OVS_GRP_REGULAR_CONTINUED); //
+    LL_ADC_SetOverSamplingScope(ADC_struct->adc, LL_ADC_OVS_GRP_REGULAR_CONTINUED); //
 
 }
 

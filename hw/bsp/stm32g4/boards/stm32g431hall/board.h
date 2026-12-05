@@ -351,7 +351,7 @@ static inline void timer_init(void){
 
     LL_DMA_InitTypeDef dma_init_struct = {0};
     
-    dma_init_struct.PeriphOrM2MSrcAddress   = (uint32_t)TIM3_CNT;
+    dma_init_struct.PeriphOrM2MSrcAddress   = (uint32_t)&(TIM3->CNT);
     dma_init_struct.MemoryOrM2MDstAddress   = (uint32_t)ping_pong_buffer;
     dma_init_struct.Direction               = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
     dma_init_struct.Mode                    = LL_DMA_MODE_CIRCULAR;
@@ -367,13 +367,13 @@ static inline void timer_init(void){
     LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_1);
     
     LL_DMA_Init(DMA1, LL_DMA_CHANNEL_1, &dma_init_struct);
-    LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_1) //transfer complete
-    LL_DMA_EnableIT_HT(DMA1, LL_DMA_CHANNEL_1) //half transfer
+    LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_1); //transfer complete
+    LL_DMA_EnableIT_HT(DMA1, LL_DMA_CHANNEL_1); //half transfer
 
     NVIC_SetPriority(DMA1_Channel1_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(), 0, 0));
     NVIC_EnableIRQ(DMA1_Channel1_IRQn);
     
-    LL_DMA_EnableChannel(DMA1, LL_DMA_CHANNEL_1)
+    LL_DMA_EnableChannel(DMA1, LL_DMA_CHANNEL_1);
 
 
 

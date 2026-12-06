@@ -24,6 +24,7 @@ hil_report.json
 *.ewt
 *.ewd
 *.hex
+*.pdf
 .venv/
 cmake_install.cmake
 CMakeCache.txt

@@ -96,11 +96,8 @@ void board_init(void) {
   HAL_Init();
   board_clock_init();
   
-#ifdef DAC_ENABLE
-  DAC_init();
-#endif
-
-  OPAMP_Init();
+  OPAMP_Init(&test_pipeline.opa1);
+  
   SPI_init();
   timer_init();
 
@@ -526,7 +523,7 @@ void board_init_DMA(uint8_t* buf, size_t buf_len){
     //DMAMUX channels 0 to  5 are connected to DMA1 channels 1 to 6
     //DMAMUX channels 6 to 11 are connected to DMA2 channels 1 to 6
     
-    bsp_adc* active_adc = &legacy_adc;
+    bsp_adc* active_adc = &test_pipeline.adc;
 
     
     LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
@@ -565,12 +562,11 @@ void board_init_DMA(uint8_t* buf, size_t buf_len){
 
 
 
-
+bsp_adc* active_adc;
 void board_activate_ADC(void)
 {
     
-    bsp_adc* active_adc = &legacy_adc;
-    
+    active_adc = &test_pipeline.adc;
     init_ADC_clock(active_adc->adc);
 
     //Disable deep power down and enable regulator
@@ -594,7 +590,6 @@ void board_activate_ADC(void)
 
 void board_start_acquisition(void){
   
-  bsp_adc* active_adc = &legacy_adc;
   //LL_TIM_SetCounter(TIM3, 0);
   //LL_TIM_EnableCounter(TIM2); 
   LL_ADC_REG_StartConversion(active_adc->adc); 
@@ -603,7 +598,6 @@ void board_start_acquisition(void){
 
 void board_stop_acquisition(void){
   
-  bsp_adc* active_adc = &legacy_adc;
   //LL_TIM_DisableCounter(TIM2);
   LL_ADC_REG_StopConversion(active_adc->adc); 
   board_led_write(0);

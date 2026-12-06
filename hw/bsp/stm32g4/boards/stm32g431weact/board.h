@@ -63,15 +63,6 @@
 #define BUTTON_STATE_ACTIVE   1
 
 
-// Acquisition channels
-
-//CH1
-// PA3  = OPA1 = PA2
-// PA1  = OPA6 = PB11
-// PB13 = ADC3_IN5
-
-
-
 typedef struct{
     uint32_t func;
     GPIO_TypeDef * port;
@@ -147,7 +138,7 @@ typedef struct{
         // .opamp = OPAMP3,
         // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_2},
         // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
-        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_1 }
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_1 },
         // .dac = { 
             // .dac = DAC3,
             // .out = { .func = LL_DAC_CHANNEL_2 }
@@ -174,7 +165,7 @@ typedef struct{
         // .opamp = OPAMP4,
         // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_10},
         // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
-        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_12 }
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_12 },
         // .dac = { 
             // .dac = DAC4,
             // .out = { .func = LL_DAC_CHANNEL_1 }
@@ -196,16 +187,45 @@ typedef struct{
     // }
 // };
 
+////////////////////// legacy
 
-bsp_adc legacy_adc = {
-    .adc = ADC2,
-    .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, . pin = LL_GPIO_PIN_15}
-};
+// bsp_adc legacy_adc = {
+    // .adc = ADC2,
+    // .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, . pin = LL_GPIO_PIN_15}
+// };
 
 // bsp_adc legacy_adc = {
     // .adc = ADC1,
     // .in = { .func = LL_ADC_CHANNEL_5, .port = GPIOB, . pin = LL_GPIO_PIN_14}
 // };
+
+bsp_analog_pipeline test_pipeline = {
+    .opa1 = {
+        .opamp = OPAMP3,
+        .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_2},
+        .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
+        //.vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_0},
+        .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_1 },
+        .dac = { 
+            .dac = DAC3,
+            .out = { .func = LL_DAC_CHANNEL_2 }
+        }
+    },
+    // .opa2 = {
+        // .opamp = OPAMP2,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_1},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_7},
+        // .vout = { .func = LL_OPAMP_OUTPUT, .port = GPIOA, .pin = LL_GPIO_PIN_6},
+        // .dac = {
+            // .dac = DAC1,
+            // .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_4 }
+        // }
+    // },
+    .adc = {
+        .adc = ADC2,
+        .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, .pin = LL_GPIO_PIN_15}
+    }
+};
 
 
 
@@ -328,82 +348,76 @@ static inline void board_clock_init(void)
 
 }
 
-
-
-static inline void DAC_init(void)
-{
-    /* Enable clocks */
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_DAC1);
-
-    /* DAC outputs:
-       DAC1_CH1 -> PA4
-       DAC1_CH2 -> PA5
-    */
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_4, LL_GPIO_MODE_ANALOG);
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_5, LL_GPIO_MODE_ANALOG);
-
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_4, LL_GPIO_PULL_NO);
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_5, LL_GPIO_PULL_NO);
-
-    /* Channel 1 */
-    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_1,
-                            LL_DAC_TRIG_SOFTWARE);
-    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_1,
-                           LL_DAC_OUTPUT_BUFFER_ENABLE);
-
-    /* Channel 2 */
-    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_2,
-                            LL_DAC_TRIG_SOFTWARE);
-    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_2,
-                           LL_DAC_OUTPUT_BUFFER_ENABLE);
-
-    /* Enable both channels */
-    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_1);
-    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_2);
+static void enable_dac_clk(DAC_TypeDef * DACx){
+    LL_AHB2_GRP1_EnableClock(0x1UL << (16U + (((uint32_t)DACx - (uint32_t)DAC1) >> 10)));
 }
 
-static void OPAMP_Init(void)
+static void enable_gpio_clk(GPIO_TypeDef * GPIOx){
+    LL_AHB2_GRP1_EnableClock(0x1UL << (((uint32_t)GPIOx - (uint32_t)GPIOA) >> 10));
+}
+    
+static void enable_analog_pin(bsp_analog_pin* analog){
+    if (!analog->port) return;
+ 
+    enable_gpio_clk(analog->port);
+    LL_GPIO_SetPinPull(analog->port, analog->pin, LL_GPIO_PULL_NO);
+    LL_GPIO_SetPinMode(analog->port, analog->pin, LL_GPIO_MODE_ANALOG);
+}
+
+static inline void DAC_init(bsp_dac* DAC_struct)
 {
+    if (!DAC_struct->dac) return;
+    
+    enable_dac_clk(DAC_struct->dac);
+    
+    LL_DAC_Disable(DAC_struct->dac, DAC_struct->out.func);
+    
+    LL_DAC_SetTriggerSource(DAC_struct->dac, DAC_struct->out.func, LL_DAC_TRIG_SOFTWARE);
+    LL_DAC_SetOutputBuffer(DAC_struct->dac, DAC_struct->out.func, LL_DAC_OUTPUT_BUFFER_DISABLE);
+    if (DAC_struct->out.port){
+        enable_analog_pin(&DAC_struct->out);
+        LL_DAC_SetOutputConnection(DAC_struct->dac, DAC_struct->out.func, LL_DAC_OUTPUT_CONNECT_GPIO);
+    }
+    else{
+        LL_DAC_SetOutputConnection(DAC_struct->dac, DAC_struct->out.func, LL_DAC_OUTPUT_CONNECT_INTERNAL);
+    }
+
+    LL_DAC_Enable(DAC_struct->dac, DAC_struct->out.func);
+    
+    LL_DAC_ConvertData12RightAligned(DAC_struct->dac, DAC_struct->out.func, 0x800);
+    LL_DAC_TrigSWConversion(DAC_struct->dac, DAC_struct->out.func);
+    
+}
+
+
+static void OPAMP_Init(bsp_opamp* opamp_struct)
+{
+    if (!opamp_struct->opamp) return;
+    
     LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SYSCFG);
-    ////OPAMP1:
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
     
-    //OPAMP1_VINP0
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_1, LL_GPIO_PULL_NO);
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_1, LL_GPIO_MODE_ANALOG);
     
+    LL_OPAMP_Disable(opamp_struct->opamp);
+    LL_OPAMP_SetPowerMode(opamp_struct->opamp, LL_OPAMP_POWERMODE_NORMAL);
+    
+    enable_analog_pin(&opamp_struct->vinm);
+    LL_OPAMP_SetInputInverting(opamp_struct->opamp, opamp_struct->vinm.func);
+    
+    enable_analog_pin(&opamp_struct->vinp);
+    LL_OPAMP_SetInputNonInverting(opamp_struct->opamp, opamp_struct->vinp.func);
+    
+    enable_analog_pin(&opamp_struct->vout);
+    //LL_OPAMP_SetFunctionalMode(opamp_struct->opamp, LL_OPAMP_MODE_FOLLOWER);
+    LL_OPAMP_SetFunctionalMode(opamp_struct->opamp, LL_OPAMP_MODE_PGA_IO0_BIAS);
+    LL_OPAMP_SetPGAGain(opamp_struct->opamp, LL_OPAMP_PGA_GAIN_4_OR_MINUS_3);    
+    LL_OPAMP_SetInternalOutput(opamp_struct->opamp, LL_OPAMP_INTERNAL_OUPUT_DISABLED);
+    
+    // init DAC associated with this opamp
+    DAC_init(&opamp_struct->dac);
 
-    //OPAMP1_VOUT
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_2, LL_GPIO_PULL_NO);
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_2, LL_GPIO_MODE_ANALOG);
-    
-    LL_OPAMP_SetPowerMode(OPAMP1, LL_OPAMP_POWERMODE_NORMAL);
-    LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_FOLLOWER);
-    LL_OPAMP_SetInputNonInverting(OPAMP1, LL_OPAMP_INPUT_NONINVERT_IO0);
-    //LL_OPAMP_SetInputInverting(OPAMP1, LL_OPAMP_INPUT_INVERT_IO0);
-    LL_OPAMP_SetInternalOutput(OPAMP1, LL_OPAMP_INTERNAL_OUPUT_DISABLED);
-    LL_OPAMP_Enable(OPAMP1);
-    
-    ////OPAMP2:
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
-    
-    //OPAMP2_VOUT
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_6, LL_GPIO_MODE_ANALOG);
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_6, LL_GPIO_PULL_NO);
-
-    //OPAMP2_VINP2
-    LL_GPIO_SetPinMode(GPIOB, LL_GPIO_PIN_0, LL_GPIO_MODE_ANALOG);
-    LL_GPIO_SetPinPull(GPIOB, LL_GPIO_PIN_0, LL_GPIO_PULL_NO);
-
-    LL_OPAMP_SetPowerMode(OPAMP2, LL_OPAMP_POWERMODE_NORMAL);
-    LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_FOLLOWER);
-    LL_OPAMP_SetInputNonInverting(OPAMP2, LL_OPAMP_INPUT_NONINVERT_IO2);
-    //LL_OPAMP_SetInputInverting(OPAMP1, LL_OPAMP_INPUT_INVERT_IO0);
-    LL_OPAMP_SetInternalOutput(OPAMP2, LL_OPAMP_INTERNAL_OUPUT_DISABLED);
-    LL_OPAMP_Enable(OPAMP2);
-   
+    // opamp_struct->opamp->CSR &= ~OPAMP_CSR_CALON;
+    LL_OPAMP_Enable(opamp_struct->opamp);
+ 
 }
 
 #define  SIG_PINS_CH1 (LL_GPIO_PIN_4 | LL_GPIO_PIN_6) //B
@@ -645,19 +659,8 @@ static void init_ADC_clock(ADC_TypeDef * ADCx){
 
 }
 
-//ch1_adc = bsp_adc(ADC3, bsp_analog_pin(LL_ADC_CHANNEL_5, PORTB, PIN13));
-
-// typedef struct{
-    // uint32_t func;
-    // uint32_t port;
-    // uint32_t pin
-// } bsp_analog_pin;
 
 
-static void enable_gpio_clk(GPIO_TypeDef * GPIOx){
-    LL_AHB2_GRP1_EnableClock(0x1UL << (((uint32_t)GPIOx - AHB2PERIPH_BASE) >> 10));
-}
-    
 inline static uint32_t get_dma_req(ADC_TypeDef * ADCx){
 
     if (ADCx == ADC1) return LL_DMAMUX_REQ_ADC1;
@@ -672,12 +675,10 @@ inline static uint32_t get_dma_req(ADC_TypeDef * ADCx){
 
 static void init_ADC_config(bsp_adc* ADC_struct){
 
+    if (!ADC_struct->adc) return;
+    
     // Set pin PB14 to analog channel 5
-    if (ADC_struct->in.port != PORT_NONE) {
-        enable_gpio_clk(ADC_struct->in.port);
-        LL_GPIO_SetPinMode(ADC_struct->in.port, ADC_struct->in.pin, LL_GPIO_MODE_ANALOG);
-        LL_GPIO_SetPinPull(ADC_struct->in.port, ADC_struct->in.pin, LL_GPIO_PULL_NO);
-    }
+    enable_analog_pin(&ADC_struct->in);
     
     //Set data type and power mode
     LL_ADC_InitTypeDef ADC_InitStruct = {0};

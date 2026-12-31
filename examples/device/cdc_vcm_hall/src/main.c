@@ -52,7 +52,7 @@ enum {
 #define CMD_START_ACQUISITION       0x55AA55AA
 #define CMD_STOP_ACQUISITION        0x00FF00FF
 
-#define PING_PONG_BUF_SIZE    1024
+#define PING_PONG_BUF_SIZE    8192
 #define PING_PONG_HALF_SIZE   (PING_PONG_BUF_SIZE / 2)
 
 
@@ -252,9 +252,10 @@ static int parse_command(char *buf){
       res = parse_channel_values(buf, &val1, &val2);
       if (res) return CMD_ERROR_PARSE_VALUE;
 
-      DAC_set_values(val1, val2);
+      // DAC_set_values(val1, val2);
       
-      vcp_write("SET DAC SUCCESS!");
+      // vcp_write("SET DAC SUCCESS!");
+      vcp_write("SET DAC NOT IMPLEMENTED!");
     }
     else if (strcmp(token, "SIG") == 0){
       res = parse_channel_values(buf, &val1, &val2);
@@ -413,20 +414,31 @@ void vendor_task(void)
     // ==========================================
     
     // Capture new DMA events only if we aren't currently busy with a previous half
-    if (current_source_ptr == NULL) 
+
+
+    // if (current_source_ptr == NULL) 
+    // {
+        // if (DMA_transfer_interrupt_flag == 1) 
+        // {
+            // current_source_ptr = &ping_pong_buffer[0]; // First half ready
+            // DMA_transfer_interrupt_flag = 0;
+            // bytes_written = 0;
+        // } 
+        // else if (DMA_transfer_interrupt_flag == 2) 
+        // {
+            // current_source_ptr = &ping_pong_buffer[PING_PONG_HALF_SIZE]; // Second half ready
+            // DMA_transfer_interrupt_flag = 0;
+            // bytes_written = 0;
+        // }
+    // }
+
+    // Capture new DMA events only if we aren't currently busy with a previous half
+    if (current_source_ptr == NULL && DMA_transfer_interrupt_flag != 0) 
     {
-        if (DMA_transfer_interrupt_flag == 1) 
-        {
-            current_source_ptr = &ping_pong_buffer[0]; // First half ready
-            DMA_transfer_interrupt_flag = 0;
-            bytes_written = 0;
-        } 
-        else if (DMA_transfer_interrupt_flag == 2) 
-        {
-            current_source_ptr = &ping_pong_buffer[PING_PONG_HALF_SIZE]; // Second half ready
-            DMA_transfer_interrupt_flag = 0;
-            bytes_written = 0;
-        }
+        uint8_t flag = (DMA_transfer_interrupt_flag & 1) ? 1 : 2;
+        DMA_transfer_interrupt_flag &= ~flag;
+        current_source_ptr = (flag == 1) ? &ping_pong_buffer[0] : &ping_pong_buffer[PING_PONG_HALF_SIZE];
+        bytes_written = 0;
     }
 
     // Stream from the active DMA half-buffer into TinyUSB's FIFO

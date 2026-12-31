@@ -99,8 +99,8 @@ int main(void) {
 
   board_init_after_tusb();
 
-  select_signal_gain_ch1(0x8001, 0x8007); //Hall Front; 200x
-  select_signal_gain_ch2(0x8001, 0x8002); //Hall Front; 200x
+  // select_signal_gain_ch1(0x8001, 0x8007); //Hall Front; 200x
+  // select_signal_gain_ch2(0x8001, 0x8002); //Hall Front; 200x
   
   board_init_DMA(ping_pong_buffer, PING_PONG_BUF_SIZE / sizeof(uint16_t));
 
@@ -258,20 +258,23 @@ static int parse_command(char *buf){
     }
     else if (strcmp(token, "SIG") == 0){
       res = parse_channel_values(buf, &val1, &val2);
-      if (res) return CMD_ERROR_PARSE_VALUE;
-      select_signal_gain_ch1(val1, 0);
-      select_signal_gain_ch2(val2, 0);
+      // if (res) return CMD_ERROR_PARSE_VALUE;
+      // select_signal_gain_ch1(val1, 0);
+      // select_signal_gain_ch2(val2, 0);
 
-      vcp_write("SET SIGNAL SUCCESS!");
+      // vcp_write("SET SIGNAL SUCCESS!");
+      vcp_write("SET SIGNAL NOT IMPLEMENTED!");
     }
     
     else if (strcmp(token, "GAIN") == 0){
       res = parse_channel_values(buf, &val1, &val2);
       if (res) return CMD_ERROR_PARSE_VALUE;
-      select_signal_gain_ch1(0, val1);
-      select_signal_gain_ch2(0, val2);
+      // select_signal_gain_ch1(0, val1);
+      // select_signal_gain_ch2(0, val2);
 
-      vcp_write("SET GAIN SUCCESS!");
+      // vcp_write("SET GAIN SUCCESS!");
+      vcp_write("SET SIGNAL NOT IMPLEMENTED!");
+
     }
     
     else if (strcmp(token, "STREAM") == 0){

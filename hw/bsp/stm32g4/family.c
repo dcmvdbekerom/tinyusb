@@ -360,159 +360,159 @@ void DAC_set_values(uint16_t ch1, uint16_t ch2)
 
 uint16_t ch1_offset_table[] = {2045, 2059, 2045, 2071, 2045, 2045, 2045, 2045};
 
-void select_signal_gain_ch1(uint16_t signal, uint16_t gain){
+// void select_signal_gain_ch1(uint16_t signal, uint16_t gain){
     
-    static uint8_t pga_config = 0;
-    bool spi_update = 0;
+    // static uint8_t pga_config = 0;
+    // bool spi_update = 0;
     
-    if (signal & 0x8000){
-        spi_update = 1;
-        //      B2    B1    B0  signal
-        //     PGA   PGA S00=S01    
-        //     CAL   CHx  B6=B4  
-        //      0     0     0   V_3V3           [2045]         
-        //      0     0     1   V_HALL FRONT    [2059] //default
-        //      0     1     0   V_EXT           [2045]
-        //      0     1     1   V_HALL SIDE     [2071]
-        //      1     0     0   CAL1            [2045]
-        //      1     0     1   CAL2            [2045]
-        //      1     1     0   CAL3            [2045]
-        //      1     1     1   CAL4            [2045]
+    // if (signal & 0x8000){
+        // spi_update = 1;
+        // //      B2    B1    B0  signal
+        // //     PGA   PGA S00=S01    
+        // //     CAL   CHx  B6=B4  
+        // //      0     0     0   V_3V3           [2045]         
+        // //      0     0     1   V_HALL FRONT    [2059] //default
+        // //      0     1     0   V_EXT           [2045]
+        // //      0     1     1   V_HALL SIDE     [2071]
+        // //      1     0     0   CAL1            [2045]
+        // //      1     0     1   CAL2            [2045]
+        // //      1     1     0   CAL3            [2045]
+        // //      1     1     1   CAL4            [2045]
         
-        uint8_t pga_ch_mask = 0x0F;
-        pga_config &= ~pga_ch_mask;   
+        // uint8_t pga_ch_mask = 0x0F;
+        // pga_config &= ~pga_ch_mask;   
         
-        if (!(signal & 0x4)){
-            uint16_t signal_gpio_bit = (signal & 0x1);
-            uint16_t signal_gpio = signal_gpio_bit << 6 | signal_gpio_bit << 4;
-            uint16_t signal_mask = 1 << 6 | 1 << 4;     
-            WRITE_REG(GPIOB->BSRR, (((~signal_gpio)&signal_mask) << 16) | (signal_gpio & signal_mask));
+        // if (!(signal & 0x4)){
+            // uint16_t signal_gpio_bit = (signal & 0x1);
+            // uint16_t signal_gpio = signal_gpio_bit << 6 | signal_gpio_bit << 4;
+            // uint16_t signal_mask = 1 << 6 | 1 << 4;     
+            // WRITE_REG(GPIOB->BSRR, (((~signal_gpio)&signal_mask) << 16) | (signal_gpio & signal_mask));
             
-            pga_config |= (signal & 0x2) >> 1;
-        }
-        else {
-            pga_config |= 0x0C | (signal & 0x3);
-        }
+            // pga_config |= (signal & 0x2) >> 1;
+        // }
+        // else {
+            // pga_config |= 0x0C | (signal & 0x3);
+        // }
         
-        DAC_set_values(0x8000 | ch1_offset_table[(signal&0x7)], 0x0000);
+        // DAC_set_values(0x8000 | ch1_offset_table[(signal&0x7)], 0x0000);
         
-    }
+    // }
     
-    if (gain & 0x8000){
-        spi_update = 1;
+    // if (gain & 0x8000){
+        // spi_update = 1;
 
-        //      B2    B1    B0   gain
-        //      0     0     0      1x
-        //      0     0     1      2x
-        //      0     1     0      5x
-        //      0     1     1     10x
-        //      1     0     0     20x
-        //      1     0     1     50x
-        //      1     1     0    100x
-        //      1     1     1    200x //default
+        // //      B2    B1    B0   gain
+        // //      0     0     0      1x
+        // //      0     0     1      2x
+        // //      0     1     0      5x
+        // //      0     1     1     10x
+        // //      1     0     0     20x
+        // //      1     0     1     50x
+        // //      1     1     0    100x
+        // //      1     1     1    200x //default
 
-        uint8_t pga_gain_mask = 0xF0;
-        pga_config &= ~pga_gain_mask;
-        pga_config |= (gain & 0x7) << 4;    
+        // uint8_t pga_gain_mask = 0xF0;
+        // pga_config &= ~pga_gain_mask;
+        // pga_config |= (gain & 0x7) << 4;    
 
-        if (gain&0x00F0){
+        // if (gain&0x00F0){
             
-            //uint32_t gain_arg = (((gain&0x00F0)>>4)-1) << OPAMP_CSR_PGGAIN_Pos;
-            uint32_t gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1;
-            switch ((gain & 0x0070) >> 4)
-            {
-                case 1: gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1; break;
-                case 2: gain_arg = LL_OPAMP_PGA_GAIN_4_OR_MINUS_3; break;
-                case 3: gain_arg = LL_OPAMP_PGA_GAIN_8_OR_MINUS_7; break;
-                case 4: gain_arg = LL_OPAMP_PGA_GAIN_16_OR_MINUS_15; break;
-                case 5: gain_arg = LL_OPAMP_PGA_GAIN_32_OR_MINUS_31; break;
-                case 6: gain_arg = LL_OPAMP_PGA_GAIN_64_OR_MINUS_63; break;
-            }
-            LL_OPAMP_Disable(OPAMP1);
-            LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_PGA_IO0_BIAS);
-            LL_OPAMP_SetPGAGain(OPAMP1, gain_arg);
-            OPAMP1->CSR &= ~OPAMP_CSR_CALON;
-            LL_OPAMP_Enable(OPAMP1);
-        }
-        else {
-            LL_OPAMP_Disable(OPAMP1);
-            LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_FOLLOWER);
-            LL_OPAMP_Enable(OPAMP1);
-        }
+            // //uint32_t gain_arg = (((gain&0x00F0)>>4)-1) << OPAMP_CSR_PGGAIN_Pos;
+            // uint32_t gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1;
+            // switch ((gain & 0x0070) >> 4)
+            // {
+                // case 1: gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1; break;
+                // case 2: gain_arg = LL_OPAMP_PGA_GAIN_4_OR_MINUS_3; break;
+                // case 3: gain_arg = LL_OPAMP_PGA_GAIN_8_OR_MINUS_7; break;
+                // case 4: gain_arg = LL_OPAMP_PGA_GAIN_16_OR_MINUS_15; break;
+                // case 5: gain_arg = LL_OPAMP_PGA_GAIN_32_OR_MINUS_31; break;
+                // case 6: gain_arg = LL_OPAMP_PGA_GAIN_64_OR_MINUS_63; break;
+            // }
+            // LL_OPAMP_Disable(OPAMP1);
+            // LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_PGA_IO0_BIAS);
+            // LL_OPAMP_SetPGAGain(OPAMP1, gain_arg);
+            // OPAMP1->CSR &= ~OPAMP_CSR_CALON;
+            // LL_OPAMP_Enable(OPAMP1);
+        // }
+        // else {
+            // LL_OPAMP_Disable(OPAMP1);
+            // LL_OPAMP_SetFunctionalMode(OPAMP1, LL_OPAMP_MODE_FOLLOWER);
+            // LL_OPAMP_Enable(OPAMP1);
+        // }
 
 
         
-    }
+    // }
     
-    if (spi_update){
-        LL_GPIO_ResetOutputPin(GPIOA, SPI1_NSS_PIN);
-        LL_SPI_TransmitData8(SPI1, 0x2A);
-        LL_SPI_TransmitData8(SPI1, pga_config);
-        while (LL_SPI_IsActiveFlag_BSY(SPI1)) __NOP();
-        LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
-    }
-}
+    // if (spi_update){
+        // LL_GPIO_ResetOutputPin(GPIOA, SPI1_NSS_PIN);
+        // LL_SPI_TransmitData8(SPI1, 0x2A);
+        // LL_SPI_TransmitData8(SPI1, pga_config);
+        // while (LL_SPI_IsActiveFlag_BSY(SPI1)) __NOP();
+        // LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
+    // }
+// }
 
-uint16_t ch2_offset_table[] = {2044, 2060, 2044, 2039};
+// uint16_t ch2_offset_table[] = {2044, 2060, 2044, 2039};
 
-void select_signal_gain_ch2(uint16_t signal, uint16_t gain){
-    if (signal & 0x8000){
-        uint16_t signal_mask  =    0x3 << 7;
-        uint16_t signal_input = signal << 7;
+// void select_signal_gain_ch2(uint16_t signal, uint16_t gain){
+    // if (signal & 0x8000){
+        // uint16_t signal_mask  =    0x3 << 7;
+        // uint16_t signal_input = signal << 7;
 
-        //    S00 S01    
-        //    B8  B7
-        //    0    0  V_EXT             [2044]
-        //    0    1  V_HALL FRONT      [2060] //default
-        //    1    0  V_EXT             [2044]
-        //    1    1  V_HALL SIDE       [2039]
+        // //    S00 S01    
+        // //    B8  B7
+        // //    0    0  V_EXT             [2044]
+        // //    0    1  V_HALL FRONT      [2060] //default
+        // //    1    0  V_EXT             [2044]
+        // //    1    1  V_HALL SIDE       [2039]
 
-        WRITE_REG(GPIOB->BSRR, (((~signal_input)&signal_mask) << 16) | (signal_input & signal_mask));
-        DAC_set_values(0x0000, 0x8000 | ch2_offset_table[(signal&0x3)]);
-    }
+        // WRITE_REG(GPIOB->BSRR, (((~signal_input)&signal_mask) << 16) | (signal_input & signal_mask));
+        // DAC_set_values(0x0000, 0x8000 | ch2_offset_table[(signal&0x3)]);
+    // }
     
-    if (gain & 0x8000){
-        uint16_t gain_mask  =  0x3 << 8;
-        uint16_t gain_input = gain << 8;
+    // if (gain & 0x8000){
+        // uint16_t gain_mask  =  0x3 << 8;
+        // uint16_t gain_input = gain << 8;
         
-        //    S10 S11    
-        //    A9  A8
-        //    0    0  20 x 2 =  40x
-        //    0    1  20 x 5 = 100x
-        //    1    0 100 x 2 = 200x //default
-        //    1    1 100 x 5 = 500x
+        // //    S10 S11    
+        // //    A9  A8
+        // //    0    0  20 x 2 =  40x
+        // //    0    1  20 x 5 = 100x
+        // //    1    0 100 x 2 = 200x //default
+        // //    1    1 100 x 5 = 500x
             
-        WRITE_REG(GPIOA->BSRR, (((~gain_input)&gain_mask) << 16) | (gain_input & gain_mask));
+        // WRITE_REG(GPIOA->BSRR, (((~gain_input)&gain_mask) << 16) | (gain_input & gain_mask));
     
-        if (gain&0x00F0){
+        // if (gain&0x00F0){
             
-            //uint32_t gain_arg = (((gain&0x0070)>>4)-1) << OPAMP_CSR_PGGAIN_Pos;
-            uint32_t gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1;
-            switch ((gain & 0x0070) >> 4)
-            {
-                case 1: gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1; break;
-                case 2: gain_arg = LL_OPAMP_PGA_GAIN_4_OR_MINUS_3; break;
-                case 3: gain_arg = LL_OPAMP_PGA_GAIN_8_OR_MINUS_7; break;
-                case 4: gain_arg = LL_OPAMP_PGA_GAIN_16_OR_MINUS_15; break;
-                case 5: gain_arg = LL_OPAMP_PGA_GAIN_32_OR_MINUS_31; break;
-                case 6: gain_arg = LL_OPAMP_PGA_GAIN_64_OR_MINUS_63; break;
-            }
+            // //uint32_t gain_arg = (((gain&0x0070)>>4)-1) << OPAMP_CSR_PGGAIN_Pos;
+            // uint32_t gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1;
+            // switch ((gain & 0x0070) >> 4)
+            // {
+                // case 1: gain_arg = LL_OPAMP_PGA_GAIN_2_OR_MINUS_1; break;
+                // case 2: gain_arg = LL_OPAMP_PGA_GAIN_4_OR_MINUS_3; break;
+                // case 3: gain_arg = LL_OPAMP_PGA_GAIN_8_OR_MINUS_7; break;
+                // case 4: gain_arg = LL_OPAMP_PGA_GAIN_16_OR_MINUS_15; break;
+                // case 5: gain_arg = LL_OPAMP_PGA_GAIN_32_OR_MINUS_31; break;
+                // case 6: gain_arg = LL_OPAMP_PGA_GAIN_64_OR_MINUS_63; break;
+            // }
             
-            LL_OPAMP_Disable(OPAMP2);
-            LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_PGA_IO0_BIAS);
-            LL_OPAMP_SetPGAGain(OPAMP2, gain_arg);
-            OPAMP1->CSR &= ~OPAMP_CSR_CALON;
-            LL_OPAMP_Enable(OPAMP2);
+            // LL_OPAMP_Disable(OPAMP2);
+            // LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_PGA_IO0_BIAS);
+            // LL_OPAMP_SetPGAGain(OPAMP2, gain_arg);
+            // OPAMP1->CSR &= ~OPAMP_CSR_CALON;
+            // LL_OPAMP_Enable(OPAMP2);
 
-        }
-        else {
-            LL_OPAMP_Disable(OPAMP2);
-            LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_FOLLOWER);
-            LL_OPAMP_Enable(OPAMP2);
-        }
+        // }
+        // else {
+            // LL_OPAMP_Disable(OPAMP2);
+            // LL_OPAMP_SetFunctionalMode(OPAMP2, LL_OPAMP_MODE_FOLLOWER);
+            // LL_OPAMP_Enable(OPAMP2);
+        // }
     
-    }
-}
+    // }
+// }
 
 
 void board_init_DMA(uint8_t* buf, size_t buf_len){

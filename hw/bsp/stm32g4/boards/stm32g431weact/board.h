@@ -72,6 +72,7 @@ typedef struct{
 typedef struct{
     DAC_TypeDef * dac;
     bsp_analog_pin out;
+    uint16_t value;
 } bsp_dac;
 
 typedef struct{
@@ -201,14 +202,15 @@ typedef struct{
 
 bsp_analog_pipeline test_pipeline = {
     .opa1 = {
-        .opamp = OPAMP3,
-        .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_2},
+        .opamp = OPAMP1,
+        .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_3},
         .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
         //.vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_0},
-        .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOB, .pin = LL_GPIO_PIN_1 },
+        .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOA, .pin = LL_GPIO_PIN_2 },
         .dac = { 
             .dac = DAC3,
-            .out = { .func = LL_DAC_CHANNEL_2 }
+            .out = { .func = LL_DAC_CHANNEL_1 },
+            .value = 0x800
         }
     },
     // .opa2 = {
@@ -223,7 +225,7 @@ bsp_analog_pipeline test_pipeline = {
     // },
     .adc = {
         .adc = ADC2,
-        .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, .pin = LL_GPIO_PIN_15}
+        .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, .pin = LL_GPIO_PIN_15 }
     }
 };
 
@@ -384,7 +386,7 @@ static inline void DAC_init(bsp_dac* DAC_struct)
 
     LL_DAC_Enable(DAC_struct->dac, DAC_struct->out.func);
     
-    LL_DAC_ConvertData12RightAligned(DAC_struct->dac, DAC_struct->out.func, 0x800);
+    LL_DAC_ConvertData12RightAligned(DAC_struct->dac, DAC_struct->out.func, DAC_struct->value);
     LL_DAC_TrigSWConversion(DAC_struct->dac, DAC_struct->out.func);
     
 }

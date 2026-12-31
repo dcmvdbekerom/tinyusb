@@ -6,7 +6,7 @@ Created on Sun Sep 27 12:22:36 2026
 """
 
 import os
-#os.environ['LIBUSB_DEBUG'] = '4'   # drop this now that things work, if you want quieter output
+#os.environ['LIBUSB_DEBUG'] = '4'
 
 import libusb_package
 import usb.core
@@ -95,10 +95,6 @@ finally:
 
     
 #%% Plot data
-
-# diff = np.ediff1d(read_data, to_begin=1)
-# plt.plot(diff, '-') 
-# print(np.arange(len(read_data))[diff > 2])
 
 fig, ax = plt.subplots(1, 2)
 

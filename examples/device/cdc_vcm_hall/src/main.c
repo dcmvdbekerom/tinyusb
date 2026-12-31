@@ -363,7 +363,7 @@ void vendor_task(void)
         tud_vendor_read(&command_received, 4);
         
         // board_led_write(0);
-        board_write_SPI((uint8_t*)&command_received, 4);
+        // board_write_SPI((uint8_t*)&command_received, 4);
         // board_led_write(1);
         
         if (command_received == CMD_START_ACQUISITION)

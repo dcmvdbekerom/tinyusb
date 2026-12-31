@@ -98,7 +98,7 @@ void board_init(void) {
   
   OPAMP_Init(&test_pipeline.opa1);
   
-  SPI_init();
+  // SPI_init();
   timer_init();
 
   // Enable All GPIOs clocks
@@ -196,7 +196,8 @@ void board_init(void) {
   __HAL_RCC_DMA1_CLK_ENABLE();
 #endif
 
-  GPIO_Output_Init();
+  // GPIO_Output_Init();
+  DAC1_CH1_Triangle_Init();
 
 }
 
@@ -322,21 +323,21 @@ int board_uart_write(void const *buf, int len) {
 #endif
 }
 
-#ifdef DAC_ENABLE
-void DAC_set_values(uint16_t ch1, uint16_t ch2)
-{
-    /* 12-bit right-aligned data */
-    if (ch1&0x8000){
-        LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_1, ch1&0x0FFF);
-        LL_DAC_TrigSWConversion(DAC1, LL_DAC_CHANNEL_1);
-    }
+// #ifdef DAC_ENABLE
+// void DAC_set_values(uint16_t ch1, uint16_t ch2)
+// {
+    // /* 12-bit right-aligned data */
+    // if (ch1&0x8000){
+        // LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_1, ch1&0x0FFF);
+        // LL_DAC_TrigSWConversion(DAC1, LL_DAC_CHANNEL_1);
+    // }
     
-    if (ch2&0x8000){
-        LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_2, ch2&0x0FFF);
-        LL_DAC_TrigSWConversion(DAC1, LL_DAC_CHANNEL_2);
-    }
-}
-#endif
+    // if (ch2&0x8000){
+        // LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_2, ch2&0x0FFF);
+        // LL_DAC_TrigSWConversion(DAC1, LL_DAC_CHANNEL_2);
+    // }
+// }
+// #endif
 
 
 // void select_signal_gain_ch1(uint8_t signal, uint8_t gain){
@@ -605,14 +606,14 @@ void board_stop_acquisition(void){
 
 
 
-void board_write_SPI(uint8_t* buf, size_t buf_size){
-        LL_GPIO_ResetOutputPin(GPIOA, SPI1_NSS_PIN);
-        for (size_t i=0; i < buf_size; i++){
-            LL_SPI_TransmitData8(SPI1, buf[i]);
-        }
-        while (LL_SPI_IsActiveFlag_BSY(SPI1)) __NOP();
-        LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
-}
+// void board_write_SPI(uint8_t* buf, size_t buf_size){
+        // LL_GPIO_ResetOutputPin(GPIOA, SPI1_NSS_PIN);
+        // for (size_t i=0; i < buf_size; i++){
+            // LL_SPI_TransmitData8(SPI1, buf[i]);
+        // }
+        // while (LL_SPI_IsActiveFlag_BSY(SPI1)) __NOP();
+        // LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
+// }
 
 
 

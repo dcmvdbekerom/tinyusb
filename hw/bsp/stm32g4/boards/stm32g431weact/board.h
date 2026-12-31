@@ -422,81 +422,81 @@ static void OPAMP_Init(bsp_opamp* opamp_struct)
  
 }
 
-#define  SIG_PINS_CH1 (LL_GPIO_PIN_4 | LL_GPIO_PIN_6) //B
-#define  SIG_PINS_CH2 (LL_GPIO_PIN_7 | LL_GPIO_PIN_8) //B
-#define GAIN_PINS_CH2 (LL_GPIO_PIN_8 | LL_GPIO_PIN_9) //A
+// #define  SIG_PINS_CH1 (LL_GPIO_PIN_4 | LL_GPIO_PIN_6) //B
+// #define  SIG_PINS_CH2 (LL_GPIO_PIN_7 | LL_GPIO_PIN_8) //B
+// #define GAIN_PINS_CH2 (LL_GPIO_PIN_8 | LL_GPIO_PIN_9) //A
 
-static void GPIO_Output_Init(void)
-{
-    /* Enable GPIOA and GPIOB clocks */
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+// static void GPIO_Output_Init(void)
+// {
+    // /* Enable GPIOA and GPIOB clocks */
+    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
 
-    /* Set output levels LOW before enabling output mode */
-    LL_GPIO_ResetOutputPin(GPIOA, GAIN_PINS_CH2);
-    LL_GPIO_ResetOutputPin(GPIOB, SIG_PINS_CH1|SIG_PINS_CH2);
+    // /* Set output levels LOW before enabling output mode */
+    // LL_GPIO_ResetOutputPin(GPIOA, GAIN_PINS_CH2);
+    // LL_GPIO_ResetOutputPin(GPIOB, SIG_PINS_CH1|SIG_PINS_CH2);
 
-    LL_GPIO_InitTypeDef gpio_init = {0};
+    // LL_GPIO_InitTypeDef gpio_init = {0};
     
-    gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
-    gpio_init.Speed = LL_GPIO_SPEED_FREQ_LOW;
-    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-    gpio_init.Pull = LL_GPIO_PULL_NO;
+    // gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
+    // gpio_init.Speed = LL_GPIO_SPEED_FREQ_LOW;
+    // gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    // gpio_init.Pull = LL_GPIO_PULL_NO;
   
-    gpio_init.Pin = GAIN_PINS_CH2;
-    LL_GPIO_Init(GPIOA, &gpio_init);
+    // gpio_init.Pin = GAIN_PINS_CH2;
+    // LL_GPIO_Init(GPIOA, &gpio_init);
     
-    gpio_init.Pin = SIG_PINS_CH1|SIG_PINS_CH2;
-    LL_GPIO_Init(GPIOB, &gpio_init);
-}
+    // gpio_init.Pin = SIG_PINS_CH1|SIG_PINS_CH2;
+    // LL_GPIO_Init(GPIOB, &gpio_init);
+// }
 
-#define SPI1_SCK_PIN  LL_GPIO_PIN_3  //B
-#define SPI1_MOSI_PIN LL_GPIO_PIN_5  //B
-#define SPI1_NSS_PIN  LL_GPIO_PIN_15 //A
+// #define SPI1_SCK_PIN  LL_GPIO_PIN_3  //B
+// #define SPI1_MOSI_PIN LL_GPIO_PIN_5  //B
+// #define SPI1_NSS_PIN  LL_GPIO_PIN_15 //A
 
-static inline void SPI_init(void){
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
-    LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
+// static inline void SPI_init(void){
+    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    // LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
 
-    LL_GPIO_InitTypeDef gpio_init = {0};
+    // LL_GPIO_InitTypeDef gpio_init = {0};
     
 
-    gpio_init.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
-    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-    gpio_init.Pull = LL_GPIO_PULL_NO;
+    // gpio_init.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
+    // gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    // gpio_init.Pull = LL_GPIO_PULL_NO;
   
-    gpio_init.Pin = SPI1_NSS_PIN;
-    gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
-    LL_GPIO_Init(GPIOA, &gpio_init);
+    // gpio_init.Pin = SPI1_NSS_PIN;
+    // gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
+    // LL_GPIO_Init(GPIOA, &gpio_init);
     
-    gpio_init.Pin = SPI1_SCK_PIN|SPI1_MOSI_PIN;
-    gpio_init.Mode = LL_GPIO_MODE_ALTERNATE;
-    gpio_init.Alternate = LL_GPIO_AF_5;
-    LL_GPIO_Init(GPIOB, &gpio_init);
+    // gpio_init.Pin = SPI1_SCK_PIN|SPI1_MOSI_PIN;
+    // gpio_init.Mode = LL_GPIO_MODE_ALTERNATE;
+    // gpio_init.Alternate = LL_GPIO_AF_5;
+    // LL_GPIO_Init(GPIOB, &gpio_init);
 
 
-    LL_SPI_InitTypeDef spi_init = {0};
+    // LL_SPI_InitTypeDef spi_init = {0};
     
-    spi_init.TransferDirection  = LL_SPI_HALF_DUPLEX_TX;
-    spi_init.Mode               = LL_SPI_MODE_MASTER;
-    spi_init.DataWidth          = LL_SPI_DATAWIDTH_8BIT;
-    spi_init.ClockPolarity      = LL_SPI_POLARITY_LOW;
-    spi_init.ClockPhase         = LL_SPI_PHASE_1EDGE; // LL_SPI_PHASE_2EDGE
-    spi_init.NSS                = LL_SPI_NSS_SOFT;
-    spi_init.BaudRate           = LL_SPI_BAUDRATEPRESCALER_DIV16;
-    spi_init.BitOrder           = LL_SPI_MSB_FIRST;
-    spi_init.CRCCalculation     = LL_SPI_CRCCALCULATION_DISABLE;
+    // spi_init.TransferDirection  = LL_SPI_HALF_DUPLEX_TX;
+    // spi_init.Mode               = LL_SPI_MODE_MASTER;
+    // spi_init.DataWidth          = LL_SPI_DATAWIDTH_8BIT;
+    // spi_init.ClockPolarity      = LL_SPI_POLARITY_LOW;
+    // spi_init.ClockPhase         = LL_SPI_PHASE_1EDGE; // LL_SPI_PHASE_2EDGE
+    // spi_init.NSS                = LL_SPI_NSS_SOFT;
+    // spi_init.BaudRate           = LL_SPI_BAUDRATEPRESCALER_DIV16;
+    // spi_init.BitOrder           = LL_SPI_MSB_FIRST;
+    // spi_init.CRCCalculation     = LL_SPI_CRCCALCULATION_DISABLE;
     
     
-    LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
+    // LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
 
-    LL_SPI_Init(SPI1, &spi_init);
-    LL_SPI_Enable(SPI1);
+    // LL_SPI_Init(SPI1, &spi_init);
+    // LL_SPI_Enable(SPI1);
    
 
     
-}
+// }
 
 
 
@@ -712,6 +712,39 @@ static void init_ADC_config(bsp_adc* ADC_struct){
     // //Configure behavior: All 16 conversions are run sequentially upon continuous triggering
     LL_ADC_SetOverSamplingScope(ADC_struct->adc, LL_ADC_OVS_GRP_REGULAR_CONTINUED); //
 
+}
+
+
+static void DAC1_CH1_Triangle_Init(void)
+{
+    /* 1. Enable Clocks */
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_DAC1);
+    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM6);
+
+    /* 2. Configure PA4 (DAC1_OUT1) as Analog */
+    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_4, LL_GPIO_MODE_ANALOG);
+    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_4, LL_GPIO_PULL_NO);
+
+    /* 3. Configure DAC1_CH1 in Hardware Triangle Wave Mode */
+    LL_DAC_Disable(DAC1, LL_DAC_CHANNEL_1);
+    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_1, LL_DAC_TRIG_EXT_TIM6_TRGO);
+    LL_DAC_SetWaveAutoGeneration(DAC1, LL_DAC_CHANNEL_1, LL_DAC_WAVE_AUTO_GENERATION_TRIANGLE);
+    LL_DAC_SetWaveTriangleAmplitude(DAC1, LL_DAC_CHANNEL_1, LL_DAC_TRIANGLE_AMPLITUDE_1023);
+    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_BUFFER_ENABLE);
+    LL_DAC_SetOutputConnection(DAC1, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_CONNECT_GPIO);
+
+    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_1);
+    LL_DAC_EnableTrigger(DAC1, LL_DAC_CHANNEL_1);
+
+    /* Set baseline offset (0 = 0V..3.3V full swing; e.g. 1536 for ~1.24V..2.06V with AMP_1023) */
+    LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_1, 0x1000/2 - 0x0400/2);
+
+    /* 4. Configure TIM6 for ~819 kHz TRGO (150 MHz / 183 = 819.67 kHz -> ~100.1 Hz triangle) */
+    LL_TIM_SetPrescaler(TIM6, 0);
+    LL_TIM_SetAutoReload(TIM6, 183 - 1);
+    LL_TIM_SetTriggerOutput(TIM6, LL_TIM_TRGO_UPDATE);
+    LL_TIM_EnableCounter(TIM6);
 }
 
 

@@ -88,9 +88,11 @@ void UCPD1_IRQHandler(void) {
 //--------------------------------------------------------------------+
 // MACRO TYPEDEF CONSTANT ENUM
 //--------------------------------------------------------------------+
-#ifdef UART_ID
-UART_HandleTypeDef UartHandle;
-#endif
+
+
+
+
+
 
 void board_init(void) {
   HAL_Init();
@@ -116,20 +118,12 @@ void board_init(void) {
                    .value = 0x1000/2 - 0x0400/2},  
                LL_DAC_TRIG_EXT_TIM7_TRGO
                );
-                             
+  
+  init_ADC(&test_pipeline.adc);
+  // init_ADC_DMA(&test_pipeline.adc, DMA1, LL_DMA_CHANNEL_1, &ADC_result[0]);
+                           
                
-               
-               
-               
-
-  // // Enable All GPIOs clocks
-  // __HAL_RCC_GPIOA_CLK_ENABLE();
-  // __HAL_RCC_GPIOB_CLK_ENABLE();
-  // __HAL_RCC_GPIOC_CLK_ENABLE();
-  // __HAL_RCC_GPIOD_CLK_ENABLE();
-  // __HAL_RCC_GPIOE_CLK_ENABLE();
-  // __HAL_RCC_GPIOG_CLK_ENABLE();
-
+             
   
 #if CFG_TUSB_OS == OPT_OS_NONE
   // 1ms tick timer
@@ -164,31 +158,6 @@ void board_init(void) {
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(BUTTON_PORT, &GPIO_InitStruct);
 
-// #ifdef UART_ID
-  // UARTn_CLK_ENABLE();
-
-  // // UART
-  // memset(&GPIO_InitStruct, 0, sizeof(GPIO_InitStruct));
-  // GPIO_InitStruct.Pin       = UART_TX_PIN | UART_RX_PIN;
-  // GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
-  // GPIO_InitStruct.Pull      = GPIO_PULLUP;
-  // GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_HIGH;
-  // GPIO_InitStruct.Alternate = UART_GPIO_AF;
-  // HAL_GPIO_Init(UART_GPIO_PORT, &GPIO_InitStruct);
-
-  // UartHandle = (UART_HandleTypeDef){
-    // .Instance        = USARTn,
-    // .Init.BaudRate   = CFG_BOARD_UART_BAUDRATE,
-    // .Init.WordLength = UART_WORDLENGTH_8B,
-    // .Init.StopBits   = UART_STOPBITS_1,
-    // .Init.Parity     = UART_PARITY_NONE,
-    // .Init.HwFlowCtl  = UART_HWCONTROL_NONE,
-    // .Init.Mode       = UART_MODE_TX_RX,
-    // .Init.OverSampling = UART_OVERSAMPLING_16
-  // };
-  // HAL_UART_Init(&UartHandle);
-  // HAL_UARTEx_EnableFifoMode(&UartHandle);
-// #endif
 
   // USB Pins TODO double check USB clock and pin setup
   // Configure USB DM and DP pins. This is optional, and maintained only for user guidance.
@@ -228,6 +197,10 @@ void board_system_reset(void){
 
 
 #define SYSTEM_BOOTLOADER_ADDR   0x1FFF0000
+
+
+
+
 
 void board_reset_to_bootloader(void) {
     // 1. Globally disable interrupts while we mess with context
@@ -537,6 +510,9 @@ uint16_t ch1_offset_table[] = {2045, 2059, 2045, 2071, 2045, 2045, 2045, 2045};
 // }
 
 
+
+
+
 void board_init_DMA(uint8_t* buf, size_t buf_len){
 
  //ENABLE DMA
@@ -570,7 +546,6 @@ void board_init_DMA(uint8_t* buf, size_t buf_len){
     LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_1);
     
     LL_DMA_Init(DMA1, LL_DMA_CHANNEL_1, &dma_init_struct);
-    LL_DMAMUX_SetRequestID(DMAMUX1, LL_DMAMUX_CHANNEL_0, dma_req); //LL_DMAMUX_REQ_TIM2_UP
 
     LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_1); //transfer complete
     LL_DMA_EnableIT_HT(DMA1, LL_DMA_CHANNEL_1); //half transfer
@@ -584,44 +559,47 @@ void board_init_DMA(uint8_t* buf, size_t buf_len){
 
 
 
-bsp_adc* active_adc;
-void board_activate_ADC(void)
-{
+// bsp_adc* active_adc;
+// void board_activate_ADC(void)
+// {
     
-    active_adc = &test_pipeline.adc;
-    init_ADC_clock(active_adc->adc);
+    // active_adc = &test_pipeline.adc;
+    // init_ADC_clock(active_adc->adc);
 
-    //Disable deep power down and enable regulator
-    LL_ADC_DisableDeepPowerDown(active_adc->adc); // 1. Exit Deep-power-down mode by clearing DEEPPWD bit.   
-    LL_ADC_EnableInternalRegulator(active_adc->adc); // 2. Enable the ADC voltage regulator by setting ADVREGEN.
-    for(volatile uint32_t i = 0; i < (20 * SystemCoreClock / 1000 / 1000); i++); //20 us wait
+    // //Disable deep power down and enable regulator
+    // LL_ADC_DisableDeepPowerDown(active_adc->adc); // 1. Exit Deep-power-down mode by clearing DEEPPWD bit.   
+    // LL_ADC_EnableInternalRegulator(active_adc->adc); // 2. Enable the ADC voltage regulator by setting ADVREGEN.
+    // for(volatile uint32_t i = 0; i < (20 * SystemCoreClock / 1000 / 1000); i++); //20 us wait
     
-    //Calibrate ADC
-    board_led_write(1);
-    LL_ADC_StartCalibration(active_adc->adc, LL_ADC_SINGLE_ENDED);
-    while (LL_ADC_IsCalibrationOnGoing(active_adc->adc)); // Wait for calibration to finish
-    board_led_write(0);
-    for(volatile uint32_t i = 0; i < 100; i++); // Delay post-calibration (~4 ADC clock cycles)
+    // //Calibrate ADC
+    // // board_led_write(1);
+    // LL_ADC_StartCalibration(active_adc->adc, LL_ADC_SINGLE_ENDED);
+    // while (LL_ADC_IsCalibrationOnGoing(active_adc->adc)); // Wait for calibration to finish
+    // // board_led_write(0);
+    // for(volatile uint32_t i = 0; i < 100; i++); // Delay post-calibration (~4 ADC clock cycles)
 
-    init_ADC_config(active_adc);
+    // init_ADC_config(active_adc);
 
-    LL_ADC_Enable(active_adc->adc);
-
-    
-}
+    // LL_ADC_Enable(active_adc->adc);
+// }
 
 void board_start_acquisition(void){
   
   //LL_TIM_SetCounter(TIM3, 0);
-  //LL_TIM_EnableCounter(TIM2); 
-  LL_ADC_REG_StartConversion(active_adc->adc); 
+  //LL_TIM_EnableCounter(TIM2);
+  for (int i=0; i<NUM_ADC; i++){  
+    LL_ADC_REG_StartConversion(active_ADCs[i]); 
+  }
   board_led_write(1);
 }
 
 void board_stop_acquisition(void){
   
   //LL_TIM_DisableCounter(TIM2);
-  LL_ADC_REG_StopConversion(active_adc->adc); 
+  for (int i=0; i<NUM_ADC; i++){  
+    LL_ADC_REG_StopConversion(active_ADCs[i]); 
+  }
+  
   board_led_write(0);
 }
 

@@ -96,7 +96,10 @@ typedef struct{
 } bsp_analog_pipeline;
 
 
-
+#define NUM_ADC 1
+ADC_TypeDef* active_ADCs[NUM_ADC];
+uint16_t ADC_result[NUM_ADC];
+int num_ADCs_configured = 0;
 
 
 #define LL_OPAMP_OUTPUT 0x00000000
@@ -499,51 +502,6 @@ static void OPAMP_Init(bsp_opamp* opamp_struct)
 
 
 static inline void timer_init(void){
-    //LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM3);
-    
-    // // Enable DMA1 and DMAMUX1 Clocks on AHB1 (needed for data routing)
-    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
-    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
-    
-    /////////////////////////////////////////////////////
-    // LL_TIM_InitTypeDef tim_init_struct = {0};
-
-    // // Set configuration values
-    // tim_init_struct.Prescaler          = 424;             // Clock down to 200kHz
-    // tim_init_struct.CounterMode        = LL_TIM_COUNTERMODE_UP;
-    // tim_init_struct.Autoreload         = 1;             // Trigger every 1000 ticks (1ms)
-    // tim_init_struct.ClockDivision      = LL_TIM_CLOCKDIVISION_DIV1;
-    // tim_init_struct.RepetitionCounter  = 0;
-
-    // // Initialize TIM3 registers
-    // LL_TIM_Init(TIM3, &tim_init_struct);
-    
-    // // Enable ARPE (Auto-reload preload enable) so modifications to ARR 
-    // // are synchronized correctly with update events
-    // LL_TIM_EnableARRPreload(TIM3);
-
-    
-
-
-    // LL_GPIO_Init(GPIOC, &gpio_init);
-    
-    
-    // LL_TIM_OC_InitTypeDef tim_oc_init = {0};
-
-    // // Configure Channel 1 properties
-    // tim_oc_init.OCMode       = LL_TIM_OCMODE_PWM1;       // Flip state on match
-    // tim_oc_init.OCState      = LL_TIM_OCSTATE_ENABLE;      // Pin output active
-    // tim_oc_init.OCPolarity   = LL_TIM_OCPOLARITY_HIGH;     // Active high
-    // tim_oc_init.CompareValue = 1;                          // Toggle at the start of period
-
-    // LL_TIM_OC_Init(TIM3, LL_TIM_CHANNEL_CH1, &tim_oc_init);
-    
-    // // Disable Preload for instant clock matching on start
-    // LL_TIM_OC_DisablePreload(TIM3, LL_TIM_CHANNEL_CH1);
-
-    // LL_TIM_SetCounter(TIM3, 0); // Reset count back to 0
-    // LL_TIM_EnableCounter(TIM3); // Spin up the clock hardware
-    /////////////////////////
 
     LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM2);
     // LL_TIM_SetPrescaler(TIM2, 424);
@@ -584,30 +542,6 @@ static inline void timer_init(void){
     LL_TIM_OC_Init(TIM2, LL_TIM_CHANNEL_CH3, &tim_oc_init);
     LL_TIM_OC_DisablePreload(TIM2, LL_TIM_CHANNEL_CH3);
     LL_TIM_CC_EnableChannel(TIM2, LL_TIM_CHANNEL_CH3);
-
-    // Enable the TIM3 peripheral clock if not done already
-    //PC6 = AF2 = TIM3_CH1
-    
-    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOC);
-    // gpio_init = (LL_GPIO_InitTypeDef){0};
-    // gpio_init.Pin        = LL_GPIO_PIN_6;
-    // gpio_init.Mode       = LL_GPIO_MODE_ALTERNATE;
-    // gpio_init.Speed      = LL_GPIO_SPEED_FREQ_VERY_HIGH; // Clean clock edges
-    // gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-    // gpio_init.Pull       = LL_GPIO_PULL_NO;
-    // gpio_init.Alternate  = LL_GPIO_AF_2; // AF2 maps PC6 to TIM3_CH1
-    // LL_GPIO_Init(GPIOC, &gpio_init);
-
-    // tim_oc_init = (LL_TIM_OC_InitTypeDef){0};
-    // tim_oc_init.OCMode       = LL_TIM_OCMODE_PWM1;       // Flip state on match
-    // tim_oc_init.OCState      = LL_TIM_OCSTATE_ENABLE;      // Pin output active
-    // tim_oc_init.OCPolarity   = LL_TIM_OCPOLARITY_HIGH;     // Active high
-    // tim_oc_init.CompareValue = 1;                          // Toggle at the start of period
-
-    // LL_TIM_OC_Init(TIM3, LL_TIM_CHANNEL_CH1, &tim_oc_init);
-    // LL_TIM_OC_DisablePreload(TIM3, LL_TIM_CHANNEL_CH1);
-    // LL_TIM_CC_EnableChannel(TIM3, LL_TIM_CHANNEL_CH1);
-
 
     LL_TIM_EnableCounter(TIM3);
     // LL_TIM_EnableCounter(TIM2); //toggle this in software to turn acquisition on or off
@@ -671,9 +605,34 @@ inline static uint32_t get_dma_req(ADC_TypeDef * ADCx){
     return LL_DMAMUX_REQ_ADC1;
 };
 
-static void init_ADC_config(bsp_adc* ADC_struct){
+
+
+
+static void calibrate_ADC(ADC_TypeDef* ADCx)
+{
+    
+    //Disable deep power down and enable regulator
+    LL_ADC_DisableDeepPowerDown(ADCx); // 1. Exit Deep-power-down mode by clearing DEEPPWD bit.   
+    LL_ADC_EnableInternalRegulator(ADCx); // 2. Enable the ADC voltage regulator by setting ADVREGEN.
+    for(volatile uint32_t i = 0; i < (20 * SystemCoreClock / 1000 / 1000); i++); //20 us wait
+    
+    //Calibrate ADC
+    // board_led_write(1);
+    LL_ADC_StartCalibration(ADCx, LL_ADC_SINGLE_ENDED);
+    while (LL_ADC_IsCalibrationOnGoing(ADCx)); // Wait for calibration to finish
+    // board_led_write(0);
+    for(volatile uint32_t i = 0; i < 100; i++); // Delay post-calibration (~4 ADC clock cycles)
+
+}
+
+
+static void init_ADC(bsp_adc* ADC_struct){
 
     if (!ADC_struct->adc) return;
+    
+    init_ADC_clock(ADC_struct->adc);
+    
+    calibrate_ADC(ADC_struct->adc);
     
     // Set pin PB14 to analog channel 5
     enable_analog_pin(&ADC_struct->in);
@@ -707,12 +666,51 @@ static void init_ADC_config(bsp_adc* ADC_struct){
     
     // //Configure behavior: All 16 conversions are run sequentially upon continuous triggering
     LL_ADC_SetOverSamplingScope(ADC_struct->adc, LL_ADC_OVS_GRP_REGULAR_CONTINUED); //
+    
+    LL_ADC_Enable(ADC_struct->adc);
+    
+    active_ADCs[num_ADCs_configured++] = ADC_struct->adc;
 
 }
 
 
 
+// static void init_ADC_DMA(bsp_adc* active_adc, DMA_TypeDef* DMAx, uint32_t ch, uint16_t* buf){ 
 
+ // //ENABLE DMA
+    
+    // //STM32G431 32kB is category 2 device
+    // //DMAMUX channels 0 to  5 are connected to DMA1 channels 1 to 6
+    // //DMAMUX channels 6 to 11 are connected to DMA2 channels 1 to 6
+    // if (DMAx == DMA1){
+        // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
+    // }
+    // else{
+        // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA2);
+    // }
+    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
+    
+    // LL_DMA_InitTypeDef dma_init_struct = {0};
+    
+    // uint32_t dma_req = get_dma_req(active_adc->adc);
+    
+    // dma_init_struct.PeriphOrM2MSrcAddress   = (uint32_t)&(active_adc->adc->DR);
+    // dma_init_struct.MemoryOrM2MDstAddress   = (uint32_t)buf;
+    // dma_init_struct.Direction               = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
+    // dma_init_struct.Mode                    = LL_DMA_MODE_CIRCULAR;
+    // dma_init_struct.PeriphOrM2MSrcIncMode   = LL_DMA_PERIPH_NOINCREMENT;
+    // dma_init_struct.MemoryOrM2MDstIncMode   = LL_DMA_MEMORY_NOINCREMENT;
+    // dma_init_struct.PeriphOrM2MSrcDataSize  = LL_DMA_PDATAALIGN_HALFWORD;
+    // dma_init_struct.MemoryOrM2MDstDataSize  = LL_DMA_MDATAALIGN_HALFWORD;
+    // dma_init_struct.NbData                  = 1;
+    // dma_init_struct.PeriphRequest           = dma_req;
+    // dma_init_struct.Priority                = LL_DMA_PRIORITY_HIGH;
+
+    // LL_DMA_DisableChannel(DMAx, ch);
+    // LL_DMA_Init(DMAx, ch, &dma_init_struct);
+    // LL_DMA_EnableChannel(DMAx, ch);
+
+// }
 
 
 static void DAC_waveform(bsp_dac * DAC_struct, uint32_t trg_src)

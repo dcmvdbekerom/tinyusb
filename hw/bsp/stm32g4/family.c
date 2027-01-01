@@ -100,14 +100,35 @@ void board_init(void) {
   
   // SPI_init();
   timer_init();
+  
+  /* 4. Configure TIM6 for ~819 kHz TRGO (150 MHz / 183 = 819.67 kHz -> ~100.1 Hz triangle) */
+  init_timer(TIM6, &(LL_TIM_InitTypeDef){.Prescaler = 0, .Autoreload = 100 - 1}, LL_TIM_TRGO_UPDATE);
+  DAC_waveform(&(bsp_dac){
+                   .dac = DAC1, 
+                   .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_3 }, 
+                   .value = 0x1000/2 - 0x0400/2},  
+               LL_DAC_TRIG_EXT_TIM6_TRGO
+               );
+  init_timer(TIM7, &(LL_TIM_InitTypeDef){.Prescaler = 0, .Autoreload = 128 - 1}, LL_TIM_TRGO_UPDATE);
+  DAC_waveform(&(bsp_dac){
+                   .dac = DAC1, 
+                   .out = { .func = LL_DAC_CHANNEL_2, .port = GPIOA, .pin = LL_GPIO_PIN_5 }, 
+                   .value = 0x1000/2 - 0x0400/2},  
+               LL_DAC_TRIG_EXT_TIM7_TRGO
+               );
+                             
+               
+               
+               
+               
 
-  // Enable All GPIOs clocks
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-  __HAL_RCC_GPIOC_CLK_ENABLE();
-  __HAL_RCC_GPIOD_CLK_ENABLE();
-  __HAL_RCC_GPIOE_CLK_ENABLE();
-  __HAL_RCC_GPIOG_CLK_ENABLE();
+  // // Enable All GPIOs clocks
+  // __HAL_RCC_GPIOA_CLK_ENABLE();
+  // __HAL_RCC_GPIOB_CLK_ENABLE();
+  // __HAL_RCC_GPIOC_CLK_ENABLE();
+  // __HAL_RCC_GPIOD_CLK_ENABLE();
+  // __HAL_RCC_GPIOE_CLK_ENABLE();
+  // __HAL_RCC_GPIOG_CLK_ENABLE();
 
   
 #if CFG_TUSB_OS == OPT_OS_NONE
@@ -143,31 +164,31 @@ void board_init(void) {
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(BUTTON_PORT, &GPIO_InitStruct);
 
-#ifdef UART_ID
-  UARTn_CLK_ENABLE();
+// #ifdef UART_ID
+  // UARTn_CLK_ENABLE();
 
-  // UART
-  memset(&GPIO_InitStruct, 0, sizeof(GPIO_InitStruct));
-  GPIO_InitStruct.Pin       = UART_TX_PIN | UART_RX_PIN;
-  GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Pull      = GPIO_PULLUP;
-  GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_HIGH;
-  GPIO_InitStruct.Alternate = UART_GPIO_AF;
-  HAL_GPIO_Init(UART_GPIO_PORT, &GPIO_InitStruct);
+  // // UART
+  // memset(&GPIO_InitStruct, 0, sizeof(GPIO_InitStruct));
+  // GPIO_InitStruct.Pin       = UART_TX_PIN | UART_RX_PIN;
+  // GPIO_InitStruct.Mode      = GPIO_MODE_AF_PP;
+  // GPIO_InitStruct.Pull      = GPIO_PULLUP;
+  // GPIO_InitStruct.Speed     = GPIO_SPEED_FREQ_HIGH;
+  // GPIO_InitStruct.Alternate = UART_GPIO_AF;
+  // HAL_GPIO_Init(UART_GPIO_PORT, &GPIO_InitStruct);
 
-  UartHandle = (UART_HandleTypeDef){
-    .Instance        = USARTn,
-    .Init.BaudRate   = CFG_BOARD_UART_BAUDRATE,
-    .Init.WordLength = UART_WORDLENGTH_8B,
-    .Init.StopBits   = UART_STOPBITS_1,
-    .Init.Parity     = UART_PARITY_NONE,
-    .Init.HwFlowCtl  = UART_HWCONTROL_NONE,
-    .Init.Mode       = UART_MODE_TX_RX,
-    .Init.OverSampling = UART_OVERSAMPLING_16
-  };
-  HAL_UART_Init(&UartHandle);
-  HAL_UARTEx_EnableFifoMode(&UartHandle);
-#endif
+  // UartHandle = (UART_HandleTypeDef){
+    // .Instance        = USARTn,
+    // .Init.BaudRate   = CFG_BOARD_UART_BAUDRATE,
+    // .Init.WordLength = UART_WORDLENGTH_8B,
+    // .Init.StopBits   = UART_STOPBITS_1,
+    // .Init.Parity     = UART_PARITY_NONE,
+    // .Init.HwFlowCtl  = UART_HWCONTROL_NONE,
+    // .Init.Mode       = UART_MODE_TX_RX,
+    // .Init.OverSampling = UART_OVERSAMPLING_16
+  // };
+  // HAL_UART_Init(&UartHandle);
+  // HAL_UARTEx_EnableFifoMode(&UartHandle);
+// #endif
 
   // USB Pins TODO double check USB clock and pin setup
   // Configure USB DM and DP pins. This is optional, and maintained only for user guidance.
@@ -197,7 +218,7 @@ void board_init(void) {
 #endif
 
   // GPIO_Output_Init();
-  DAC1_CH1_Triangle_Init();
+  // DAC1_CH1_Triangle_Init();
 
 }
 

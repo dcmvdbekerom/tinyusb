@@ -47,6 +47,7 @@
 #include "stm32g4xx_ll_adc.h"
 #include "stm32g4xx_ll_rcc.h"
 
+#include "../peripherals.h"
 
 // G474RE Nucleo does not has usb connection. We need to manually connect
 // - PA12 for D+, CN10.12
@@ -93,6 +94,8 @@ typedef struct{
     bsp_opamp opa2;
     bsp_adc adc;
 } bsp_analog_pipeline;
+
+
 
 
 
@@ -350,14 +353,7 @@ static inline void board_clock_init(void)
 
 }
 
-static void enable_dac_clk(DAC_TypeDef * DACx){
-    LL_AHB2_GRP1_EnableClock(0x1UL << (16U + (((uint32_t)DACx - (uint32_t)DAC1) >> 10)));
-}
 
-static void enable_gpio_clk(GPIO_TypeDef * GPIOx){
-    LL_AHB2_GRP1_EnableClock(0x1UL << (((uint32_t)GPIOx - (uint32_t)GPIOA) >> 10));
-}
-    
 static void enable_analog_pin(bsp_analog_pin* analog){
     if (!analog->port) return;
  
@@ -715,38 +711,42 @@ static void init_ADC_config(bsp_adc* ADC_struct){
 }
 
 
-static void DAC1_CH1_Triangle_Init(void)
+
+
+
+
+static void DAC_waveform(bsp_dac * DAC_struct, uint32_t trg_src)
 {
-    /* 1. Enable Clocks */
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_DAC1);
-    LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM6);
+    
+    DAC_init(DAC_struct);
+    
+    DAC_TypeDef* DACx = DAC_struct->dac;
+    uint32_t ch = DAC_struct->out.func;
+    
+    LL_DAC_Disable(DACx, ch);//LL_DAC_CHANNEL_1);
+    LL_DAC_SetTriggerSource(DACx, ch, trg_src);
+    LL_DAC_SetWaveAutoGeneration(DACx, ch, LL_DAC_WAVE_AUTO_GENERATION_TRIANGLE);
+    LL_DAC_SetWaveTriangleAmplitude(DACx, ch, LL_DAC_TRIANGLE_AMPLITUDE_1023);
+    //LL_DAC_SetOutputBuffer(DACx, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_BUFFER_DISABLE);
+    //LL_DAC_SetOutputConnection(DACx, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_CONNECT_GPIO);
 
-    /* 2. Configure PA4 (DAC1_OUT1) as Analog */
-    LL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_4, LL_GPIO_MODE_ANALOG);
-    LL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_4, LL_GPIO_PULL_NO);
-
-    /* 3. Configure DAC1_CH1 in Hardware Triangle Wave Mode */
-    LL_DAC_Disable(DAC1, LL_DAC_CHANNEL_1);
-    LL_DAC_SetTriggerSource(DAC1, LL_DAC_CHANNEL_1, LL_DAC_TRIG_EXT_TIM6_TRGO);
-    LL_DAC_SetWaveAutoGeneration(DAC1, LL_DAC_CHANNEL_1, LL_DAC_WAVE_AUTO_GENERATION_TRIANGLE);
-    LL_DAC_SetWaveTriangleAmplitude(DAC1, LL_DAC_CHANNEL_1, LL_DAC_TRIANGLE_AMPLITUDE_1023);
-    LL_DAC_SetOutputBuffer(DAC1, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_BUFFER_ENABLE);
-    LL_DAC_SetOutputConnection(DAC1, LL_DAC_CHANNEL_1, LL_DAC_OUTPUT_CONNECT_GPIO);
-
-    LL_DAC_Enable(DAC1, LL_DAC_CHANNEL_1);
-    LL_DAC_EnableTrigger(DAC1, LL_DAC_CHANNEL_1);
+    LL_DAC_Enable(DACx, ch);//LL_DAC_CHANNEL_1);
+    LL_DAC_EnableTrigger(DACx, ch);//LL_DAC_CHANNEL_1);
 
     /* Set baseline offset (0 = 0V..3.3V full swing; e.g. 1536 for ~1.24V..2.06V with AMP_1023) */
-    LL_DAC_ConvertData12RightAligned(DAC1, LL_DAC_CHANNEL_1, 0x1000/2 - 0x0400/2);
+    LL_DAC_ConvertData12RightAligned(DACx, ch, DAC_struct->value);
 
-    /* 4. Configure TIM6 for ~819 kHz TRGO (150 MHz / 183 = 819.67 kHz -> ~100.1 Hz triangle) */
-    LL_TIM_SetPrescaler(TIM6, 0);
-    LL_TIM_SetAutoReload(TIM6, 183 - 1);
-    LL_TIM_SetTriggerOutput(TIM6, LL_TIM_TRGO_UPDATE);
-    LL_TIM_EnableCounter(TIM6);
+
 }
 
+static void init_timer(TIM_TypeDef * TIMx, LL_TIM_InitTypeDef * init, uint32_t trgo){
+    enable_tim_clk(TIMx);
+    LL_TIM_SetPrescaler(TIMx, init->Prescaler); //0
+    LL_TIM_SetAutoReload(TIMx, init->Autoreload); //183 - 1
+    LL_TIM_SetTriggerOutput(TIMx, trgo); //LL_TIM_TRGO_UPDATE
+    LL_TIM_EnableCounter(TIMx);
+    
+}
 
 static inline void board_vbus_sense_init(void)
 {

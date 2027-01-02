@@ -96,7 +96,8 @@ typedef struct{
 } bsp_analog_pipeline;
 
 
-#define NUM_ADC 1
+
+#define NUM_ADC 2
 ADC_TypeDef* active_ADCs[NUM_ADC];
 uint16_t ADC_result[NUM_ADC];
 int num_ADCs_configured = 0;
@@ -230,12 +231,40 @@ bsp_analog_pipeline test_pipeline = {
         // }
     // },
     .adc = {
-        .adc = ADC2,
-        .in = { .func = LL_ADC_CHANNEL_15, .port = GPIOB, .pin = LL_GPIO_PIN_15 }
+        .adc = ADC1,
+        .in = { .func = LL_ADC_CHANNEL_5, .port = GPIOB, .pin = LL_GPIO_PIN_14 }
     }
 };
 
 
+bsp_analog_pipeline test_pipeline2 = {
+    // .opa1 = {
+        // .opamp = OPAMP1,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_3},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_DAC},
+        // //.vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOB, .pin = LL_GPIO_PIN_0},
+        // .vout = { .func = LL_OPAMP_OUTPUT,  .port = GPIOA, .pin = LL_GPIO_PIN_2 },
+        // .dac = { 
+            // .dac = DAC3,
+            // .out = { .func = LL_DAC_CHANNEL_1 },
+            // .value = 0x800
+        // }
+    // },
+    // .opa2 = {
+        // .opamp = OPAMP2,
+        // .vinm = { .func = LL_OPAMP_INPUT_INVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_1},
+        // .vinp = { .func = LL_OPAMP_INPUT_NONINVERT_IO0, .port = GPIOA, .pin = LL_GPIO_PIN_7},
+        // .vout = { .func = LL_OPAMP_OUTPUT, .port = GPIOA, .pin = LL_GPIO_PIN_6},
+        // .dac = {
+            // .dac = DAC1,
+            // .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_4 }
+        // }
+    // },
+    .adc = {
+        .adc = ADC2,
+        .in = { .func = LL_ADC_CHANNEL_4, .port = GPIOA, .pin = LL_GPIO_PIN_7 }
+    }
+};
 
 
 
@@ -287,7 +316,7 @@ static inline void board_clock_init(void)
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI48 | RCC_OSCILLATORTYPE_HSI;
   RCC_OscInitStruct.HSIState       = BSP_HSI_STATE;
   RCC_OscInitStruct.HSEState       = BSP_HSE_STATE;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT + 1;
+  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.HSI48State     = RCC_HSI48_ON;
   RCC_OscInitStruct.PLL.PLLState   = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource  = BSP_PLL_SOURCE;
@@ -449,53 +478,50 @@ static void OPAMP_Init(bsp_opamp* opamp_struct)
     // LL_GPIO_Init(GPIOB, &gpio_init);
 // }
 
-// #define SPI1_SCK_PIN  LL_GPIO_PIN_3  //B
-// #define SPI1_MOSI_PIN LL_GPIO_PIN_5  //B
-// #define SPI1_NSS_PIN  LL_GPIO_PIN_15 //A
+#define SPI1_SCK_PIN  LL_GPIO_PIN_3  //B
+#define SPI1_MISO_PIN LL_GPIO_PIN_4  //B
+#define SPI1_MOSI_PIN LL_GPIO_PIN_5  //B
+#define SPI1_NSS_PIN  LL_GPIO_PIN_15 //A
 
-// static inline void SPI_init(void){
+static inline void SPI_init(void){
     // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
-    // LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
-    // LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
+    LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_SPI1);
 
-    // LL_GPIO_InitTypeDef gpio_init = {0};
+    LL_GPIO_InitTypeDef gpio_init = {0};
+    gpio_init.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
+    gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    gpio_init.Pull = LL_GPIO_PULL_NO;
+    gpio_init.Alternate = LL_GPIO_AF_5;  
+    gpio_init.Mode = LL_GPIO_MODE_ALTERNATE;
     
-
-    // gpio_init.Speed = LL_GPIO_SPEED_FREQ_VERY_HIGH;
-    // gpio_init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-    // gpio_init.Pull = LL_GPIO_PULL_NO;
-  
+    gpio_init.Pin = SPI1_SCK_PIN|SPI1_MOSI_PIN|SPI1_MISO_PIN;
+    LL_GPIO_Init(GPIOB, &gpio_init);
+    
     // gpio_init.Pin = SPI1_NSS_PIN;
-    // gpio_init.Mode = LL_GPIO_MODE_OUTPUT;
     // LL_GPIO_Init(GPIOA, &gpio_init);
     
-    // gpio_init.Pin = SPI1_SCK_PIN|SPI1_MOSI_PIN;
-    // gpio_init.Mode = LL_GPIO_MODE_ALTERNATE;
-    // gpio_init.Alternate = LL_GPIO_AF_5;
-    // LL_GPIO_Init(GPIOB, &gpio_init);
 
 
-    // LL_SPI_InitTypeDef spi_init = {0};
+    LL_SPI_InitTypeDef spi_init = {0};
     
-    // spi_init.TransferDirection  = LL_SPI_HALF_DUPLEX_TX;
-    // spi_init.Mode               = LL_SPI_MODE_MASTER;
-    // spi_init.DataWidth          = LL_SPI_DATAWIDTH_8BIT;
-    // spi_init.ClockPolarity      = LL_SPI_POLARITY_LOW;
-    // spi_init.ClockPhase         = LL_SPI_PHASE_1EDGE; // LL_SPI_PHASE_2EDGE
-    // spi_init.NSS                = LL_SPI_NSS_SOFT;
-    // spi_init.BaudRate           = LL_SPI_BAUDRATEPRESCALER_DIV16;
-    // spi_init.BitOrder           = LL_SPI_MSB_FIRST;
-    // spi_init.CRCCalculation     = LL_SPI_CRCCALCULATION_DISABLE;
+    spi_init.TransferDirection  = LL_SPI_FULL_DUPLEX;
+    spi_init.Mode               = LL_SPI_MODE_MASTER;
+    spi_init.DataWidth          = LL_SPI_DATAWIDTH_16BIT;
+    spi_init.ClockPolarity      = LL_SPI_POLARITY_LOW;
+    spi_init.ClockPhase         = LL_SPI_PHASE_1EDGE; // LL_SPI_PHASE_2EDGE
+    spi_init.NSS                = LL_SPI_NSS_HARD_OUTPUT ;
+    spi_init.BaudRate           = LL_SPI_BAUDRATEPRESCALER_DIV8;
+    spi_init.BitOrder           = LL_SPI_MSB_FIRST;
+    spi_init.CRCCalculation     = LL_SPI_CRCCALCULATION_DISABLE;
     
     
     // LL_GPIO_SetOutputPin(GPIOA, SPI1_NSS_PIN);
 
-    // LL_SPI_Init(SPI1, &spi_init);
-    // LL_SPI_Enable(SPI1);
-   
-
+    LL_SPI_Init(SPI1, &spi_init);
+    LL_SPI_Enable(SPI1);
     
-// }
+}
 
 
 
@@ -550,7 +576,7 @@ static inline void timer_init(void){
 //ch1_adc = bsp_adc(ADC3, bsp_analog_pin(ADC3_IN5, PORTB, PIN13));
 
 static void init_ADC_clock(ADC_TypeDef * ADCx){
-    
+    static int reset_complete = 0; 
     LL_ADC_Disable(ADCx); 
     
     
@@ -559,9 +585,12 @@ static void init_ADC_clock(ADC_TypeDef * ADCx){
     LL_RCC_PLL_EnableDomain_ADC();
     
     if (__LL_ADC_COMMON_INSTANCE(ADCx) == ADC12_COMMON){
-
-        LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC12);
-        LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC12);
+        
+        if (!(reset_complete & 1)){ 
+            LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC12); //TODO: really needed?
+            LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC12);
+            reset_complete |= 1;
+        }
     
         // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC12SEL = 0x1)
         LL_RCC_SetADCClockSource(LL_RCC_ADC12_CLKSOURCE_PLL); 
@@ -572,10 +601,11 @@ static void init_ADC_clock(ADC_TypeDef * ADCx){
     #if defined(ADC345_COMMON)
     else { //__LL_ADC_COMMON_INSTANCE(ADCx) == ADC345_COMMON
     
-
-        LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC345);
-        LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC345);
-
+        if (!(reset_complete & 2)){
+            LL_AHB2_GRP1_ForceReset(LL_AHB2_GRP1_PERIPH_ADC345); //TODO: really needed?
+            LL_AHB2_GRP1_ReleaseReset(LL_AHB2_GRP1_PERIPH_ADC345);
+            reset_copmlete |= 2;
+        }
 
         // Select PLLP as ADC12 kernel source (RCC->CCIPR_ADC345SEL = 0x1)
         LL_RCC_SetADCClockSource(LL_RCC_ADC345_CLKSOURCE_PLL); 
@@ -675,42 +705,42 @@ static void init_ADC(bsp_adc* ADC_struct){
 
 
 
-// static void init_ADC_DMA(bsp_adc* active_adc, DMA_TypeDef* DMAx, uint32_t ch, uint16_t* buf){ 
+static void init_ADC_DMA(ADC_TypeDef* ADCx, DMA_TypeDef* DMAx, uint32_t ch, volatile uint16_t* buf){ 
 
- // //ENABLE DMA
+ //ENABLE DMA
     
-    // //STM32G431 32kB is category 2 device
-    // //DMAMUX channels 0 to  5 are connected to DMA1 channels 1 to 6
-    // //DMAMUX channels 6 to 11 are connected to DMA2 channels 1 to 6
-    // if (DMAx == DMA1){
-        // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
-    // }
-    // else{
-        // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA2);
-    // }
-    // LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
+    //STM32G431 32kB is category 2 device
+    //DMAMUX channels 0 to  5 are connected to DMA1 channels 1 to 6
+    //DMAMUX channels 6 to 11 are connected to DMA2 channels 1 to 6
+    if (DMAx == DMA1){
+        LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
+    }
+    else{
+        LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA2);
+    }
+    LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
     
-    // LL_DMA_InitTypeDef dma_init_struct = {0};
+    LL_DMA_InitTypeDef dma_init_struct = {0};
     
-    // uint32_t dma_req = get_dma_req(active_adc->adc);
+    uint32_t dma_req = get_dma_req(ADCx);
     
-    // dma_init_struct.PeriphOrM2MSrcAddress   = (uint32_t)&(active_adc->adc->DR);
-    // dma_init_struct.MemoryOrM2MDstAddress   = (uint32_t)buf;
-    // dma_init_struct.Direction               = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
-    // dma_init_struct.Mode                    = LL_DMA_MODE_CIRCULAR;
-    // dma_init_struct.PeriphOrM2MSrcIncMode   = LL_DMA_PERIPH_NOINCREMENT;
-    // dma_init_struct.MemoryOrM2MDstIncMode   = LL_DMA_MEMORY_NOINCREMENT;
-    // dma_init_struct.PeriphOrM2MSrcDataSize  = LL_DMA_PDATAALIGN_HALFWORD;
-    // dma_init_struct.MemoryOrM2MDstDataSize  = LL_DMA_MDATAALIGN_HALFWORD;
-    // dma_init_struct.NbData                  = 1;
-    // dma_init_struct.PeriphRequest           = dma_req;
-    // dma_init_struct.Priority                = LL_DMA_PRIORITY_HIGH;
+    dma_init_struct.PeriphOrM2MSrcAddress   = (uint32_t)&(ADCx->DR);
+    dma_init_struct.MemoryOrM2MDstAddress   = (uint32_t)buf;
+    dma_init_struct.Direction               = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
+    dma_init_struct.Mode                    = LL_DMA_MODE_CIRCULAR;
+    dma_init_struct.PeriphOrM2MSrcIncMode   = LL_DMA_PERIPH_NOINCREMENT;
+    dma_init_struct.MemoryOrM2MDstIncMode   = LL_DMA_MEMORY_NOINCREMENT;
+    dma_init_struct.PeriphOrM2MSrcDataSize  = LL_DMA_PDATAALIGN_HALFWORD;
+    dma_init_struct.MemoryOrM2MDstDataSize  = LL_DMA_MDATAALIGN_HALFWORD;
+    dma_init_struct.NbData                  = 1;
+    dma_init_struct.PeriphRequest           = dma_req;
+    dma_init_struct.Priority                = LL_DMA_PRIORITY_HIGH;
 
-    // LL_DMA_DisableChannel(DMAx, ch);
-    // LL_DMA_Init(DMAx, ch, &dma_init_struct);
-    // LL_DMA_EnableChannel(DMAx, ch);
+    LL_DMA_DisableChannel(DMAx, ch);
+    LL_DMA_Init(DMAx, ch, &dma_init_struct);
+    LL_DMA_EnableChannel(DMAx, ch);
 
-// }
+}
 
 
 static void DAC_waveform(bsp_dac * DAC_struct, uint32_t trg_src)

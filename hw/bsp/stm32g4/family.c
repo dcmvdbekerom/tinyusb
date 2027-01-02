@@ -100,14 +100,12 @@ void board_init(void) {
   
   OPAMP_Init(&test_pipeline.opa1);
   
-  // SPI_init();
-  timer_init();
   
-  /* 4. Configure TIM6 for ~819 kHz TRGO (150 MHz / 183 = 819.67 kHz -> ~100.1 Hz triangle) */
+  /*Configure TIM6 for ~819 kHz TRGO (150 MHz / 183 = 819.67 kHz -> ~100.1 Hz triangle) */
   init_timer(TIM6, &(LL_TIM_InitTypeDef){.Prescaler = 0, .Autoreload = 100 - 1}, LL_TIM_TRGO_UPDATE);
   DAC_waveform(&(bsp_dac){
                    .dac = DAC1, 
-                   .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_3 }, 
+                   .out = { .func = LL_DAC_CHANNEL_1, .port = GPIOA, .pin = LL_GPIO_PIN_4 }, 
                    .value = 0x1000/2 - 0x0400/2},  
                LL_DAC_TRIG_EXT_TIM6_TRGO
                );
@@ -119,9 +117,14 @@ void board_init(void) {
                LL_DAC_TRIG_EXT_TIM7_TRGO
                );
   
-  init_ADC(&test_pipeline.adc);
-  // init_ADC_DMA(&test_pipeline.adc, DMA1, LL_DMA_CHANNEL_1, &ADC_result[0]);
-                           
+  init_ADC(&test_pipeline.adc);  
+  init_ADC(&test_pipeline2.adc);
+  
+  uint32_t dma_ch[] = { LL_DMA_CHANNEL_2, LL_DMA_CHANNEL_3}; 
+  for (int i=0; i< NUM_ADC; i++){
+    init_ADC_DMA(active_ADCs[i], DMA1, dma_ch[i], (volatile uint16_t*)&ADC_result[i]);
+  }
+  SPI_init();                         
                
              
   
@@ -582,6 +585,12 @@ void board_init_DMA(uint8_t* buf, size_t buf_len){
 
     // LL_ADC_Enable(active_adc->adc);
 // }
+
+void send_spi(uint16_t data){
+    LL_SPI_TransmitData16(SPI1, data);
+    
+}
+
 
 void board_start_acquisition(void){
   

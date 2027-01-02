@@ -52,7 +52,7 @@ enum {
 #define CMD_START_ACQUISITION       0x55AA55AA
 #define CMD_STOP_ACQUISITION        0x00FF00FF
 
-#define PING_PONG_BUF_SIZE    8192
+#define PING_PONG_BUF_SIZE    (8192/2)
 #define PING_PONG_HALF_SIZE   (PING_PONG_BUF_SIZE / 2)
 
 
@@ -113,6 +113,7 @@ int main(void) {
     tud_task(); // tinyusb device task
     cdc_task();
     vendor_task();
+    // send_spi(0xAA55);
     // led_blinking_task();
   }
 }
